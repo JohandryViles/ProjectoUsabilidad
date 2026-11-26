@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getAccessToken } from './supabase.js';
 
 export class ApiError extends Error {
   constructor(message, { status, code, field } = {}) {
@@ -14,10 +15,15 @@ const OFFLINE =
 
 export async function api(path, { method = 'GET', body, timeoutMs = 90_000 } = {}) {
   let res;
+  const token = await getAccessToken();
+  const headers = {
+    ...(body ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -43,9 +49,8 @@ export const fileUrl = (path) => `/api${path}`;
 
 /** Guarda un campo de las adaptaciones de un material conservando el resto del borrador. */
 export async function saveAdaptation(materialId, field, value, status) {
-  const current = await api(
-    `/materials/${encodeURIComponent(materialId)}/adaptations?view=docente`,
-  );
+  // Con sesión de docente, la API devuelve también el borrador.
+  const current = await api(`/materials/${encodeURIComponent(materialId)}/adaptations`);
   const draft = { ...(current.draft ?? current.published) };
   delete draft.approvedAt;
   return api(`/materials/${encodeURIComponent(materialId)}/adaptations`, {

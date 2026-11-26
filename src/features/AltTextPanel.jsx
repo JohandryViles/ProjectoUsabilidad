@@ -76,9 +76,7 @@ export function AltTextPanel({ materialId, announce }) {
     announce('Descripción sugerida lista para revisar.');
   });
   const publish = useApiAction(async () => {
-    const current = await api(
-      `/materials/${encodeURIComponent(materialId)}/adaptations?view=docente`,
-    );
+    const current = await api(`/materials/${encodeURIComponent(materialId)}/adaptations`);
     const others = (current.draft?.altTexts ?? []).filter((a) => a.name !== file.name);
     await saveAdaptation(
       materialId,
