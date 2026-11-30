@@ -69,9 +69,9 @@ La IA usa el SDK oficial de Anthropic (`@anthropic-ai/sdk`) con el modelo `claud
 | `GET /api/pictograms?text=`              | Pictogramas de ARASAAC por palabra, con atribución         | RF-17        |
 | `POST/GET/PUT /api/transcripts[/:id]`    | Guardar, revisar y aprobar transcripciones                 | RF-01, RF-10 |
 | `GET /api/transcripts/:id/vtt` · `/txt`  | Descarga de subtítulos WebVTT o texto                      | RF-05        |
-| `GET/PUT /api/materials/:id/adaptations` | Borrador del docente (`?view=docente`) y versión publicada | RF-12, RF-13 |
+| `GET/PUT /api/materials/:id/adaptations` | Borrador (solo docente) y versión publicada                | RF-12, RF-13 |
 
-Los errores responden `{ error: { code, message, field } }` con un mensaje en español que indica cómo corregir el problema. Los datos se guardan en `server/data/db.json`, ignorado por git. Es un almacenamiento de prototipo, sin cuentas ni roles.
+Los errores responden `{ error: { code, message, field } }` con un mensaje en español que indica cómo corregir el problema. Con las variables de Supabase los datos se guardan en Supabase; sin ellas, en `server/data/db.json` (ignorado por git) y sin cuentas.
 
 ### Pruebas
 

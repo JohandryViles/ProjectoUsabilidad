@@ -47,15 +47,60 @@ function rateLimit({ windowMs = 60_000, max = 30 } = {}) {
 
 const asyncRoute = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
-export function createApp({ ai, pictos, store, aiRateLimit } = {}) {
+/**
+ * Lee `Authorization: Bearer <token>`, lo valida con el servicio de auth y deja el
+ * usuario (con su rol) en `req.user`. Sin token, `req.user` es el usuario anónimo
+ * del servicio (null cuando hay cuentas reales).
+ */
+function authenticate(auth) {
+  return async (req, res, next) => {
+    try {
+      const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
+      if (!match) {
+        req.user = auth.anonymous ?? null;
+        return next();
+      }
+      req.user = await auth.verify(match[1]);
+      if (!req.user) {
+        return sendError(
+          res,
+          401,
+          'invalid_token',
+          'Tu sesión expiró o no es válida. Vuelve a iniciar sesión.',
+        );
+      }
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+const isTeacher = (req) => req.user?.rol === 'docente';
+
+/** Solo deja pasar a docentes: 401 sin sesión, 403 con otro rol. */
+function requireTeacher(req, res, next) {
+  if (!req.user) {
+    return sendError(res, 401, 'unauthenticated', 'Inicia sesión para usar esta función.');
+  }
+  if (!isTeacher(req)) {
+    return sendError(res, 403, 'forbidden', 'Solo los docentes pueden usar esta función.');
+  }
+  next();
+}
+
+export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '8mb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true, mode: ai.mode }));
 
+  app.use('/api', authenticate(auth));
+
   // --- IA: todas las respuestas son borradores para revisión docente ---------
   const ai_ = express.Router();
+  ai_.use(requireTeacher);
   ai_.use(rateLimit(aiRateLimit));
   const aiRoute = (schema, task) =>
     asyncRoute(async (req, res) => {
@@ -137,13 +182,14 @@ export function createApp({ ai, pictos, store, aiRateLimit } = {}) {
     '/api/materials/:id/adaptations',
     asyncRoute(async (req, res) => {
       const record = await store.getAdaptations(req.params.id);
-      // La vista de estudiante solo recibe lo aprobado (RF-12, RF-13).
-      if (req.query.view === 'docente') return res.json(record ?? { draft: null, published: null });
+      // El docente ve el borrador; el resto solo recibe lo aprobado (RF-12, RF-13).
+      if (isTeacher(req)) return res.json(record ?? { draft: null, published: null });
       res.json({ published: record?.published ?? null });
     }),
   );
   app.put(
     '/api/materials/:id/adaptations',
+    requireTeacher,
     asyncRoute(async (req, res) => {
       const input = validate(adaptationsInput, req.body, res);
       if (!input) return;

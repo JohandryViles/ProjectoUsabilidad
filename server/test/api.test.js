@@ -4,26 +4,37 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { createAiService, MODEL } from '../lib/ai.js';
 import { createPictogramService } from '../lib/arasaac.js';
+import { createTokenAuth } from '../lib/auth.js';
 import { createMemoryStore } from '../lib/store.js';
 
 const TEXT =
   'La fotosíntesis es el proceso por el cual las plantas producen su alimento. Usan la luz del sol, el agua y el dióxido de carbono. Como resultado liberan oxígeno.';
+
+const USERS = {
+  'token-docente': { id: 'u-docente', email: 'docente@demo.com', rol: 'docente' },
+  'token-estudiante': { id: 'u-estudiante', email: 'visual@demo.com', rol: 'estudiante' },
+};
 
 async function serve(deps) {
   const app = createApp({
     ai: createAiService(),
     pictos: createPictogramService({ fetchImpl: async () => ({ ok: false }) }),
     store: createMemoryStore(),
+    auth: createTokenAuth(USERS),
     ...deps,
   });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
   const base = `http://127.0.0.1:${server.address().port}/api`;
-  const call = async (path, { method = 'GET', body } = {}) => {
+  // Por defecto llama como docente; `token: null` simula una petición sin sesión.
+  const call = async (path, { method = 'GET', body, token = 'token-docente' } = {}) => {
     const res = await fetch(base + path, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     const type = res.headers.get('content-type') ?? '';
@@ -119,8 +130,9 @@ describe('API en modo demo', () => {
   it('only publishes approved adaptations to students', async () => {
     const draft = { status: 'draft', summary: { sections: [], keyIdeas: ['borrador'] } };
     await ctx.call('/materials/geometria/adaptations', { method: 'PUT', body: draft });
-    expect((await ctx.call('/materials/geometria/adaptations')).body.published).toBeNull();
-    const teacher = await ctx.call('/materials/geometria/adaptations?view=docente');
+    const before = await ctx.call('/materials/geometria/adaptations', { token: null });
+    expect(before.body).toEqual({ published: null });
+    const teacher = await ctx.call('/materials/geometria/adaptations');
     expect(teacher.body.draft.summary.keyIdeas).toEqual(['borrador']);
 
     await ctx.call('/materials/geometria/adaptations', {
@@ -131,8 +143,72 @@ describe('API en modo demo', () => {
       method: 'PUT',
       body: { status: 'draft', summary: { sections: [], keyIdeas: ['nuevo borrador'] } },
     });
-    const student = await ctx.call('/materials/geometria/adaptations');
+    const student = await ctx.call('/materials/geometria/adaptations', {
+      token: 'token-estudiante',
+    });
+    expect(student.body.draft).toBeUndefined();
     expect(student.body.published.summary.keyIdeas).toEqual(['borrador']);
+  });
+});
+
+describe('Seguridad por roles', () => {
+  let ctx;
+  beforeAll(async () => {
+    ctx = await serve();
+  });
+  afterAll(() => ctx.server.close());
+
+  const approve = (token) =>
+    ctx.call('/materials/fracciones/adaptations', {
+      method: 'PUT',
+      token,
+      body: { status: 'approved', pictogramText: 'Medio pastel' },
+    });
+
+  it('rejects requests without a token with 401', async () => {
+    const res = await approve(null);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('unauthenticated');
+    expect(
+      (await ctx.call('/ai/summary', { method: 'POST', token: null, body: { text: TEXT } })).status,
+    ).toBe(401);
+  });
+
+  it('rejects an invalid or expired token with 401', async () => {
+    const res = await approve('token-falso');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('invalid_token');
+  });
+
+  it('forbids a student from approving adaptations or using the AI (403)', async () => {
+    const res = await approve('token-estudiante');
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toMatch(/docentes/);
+    const ai = await ctx.call('/ai/glossary', {
+      method: 'POST',
+      token: 'token-estudiante',
+      body: { text: TEXT },
+    });
+    expect(ai.status).toBe(403);
+    const publicView = await ctx.call('/materials/fracciones/adaptations', { token: null });
+    expect(publicView.body.published).toBeNull();
+  });
+
+  it('lets a teacher approve adaptations (200)', async () => {
+    const res = await approve('token-docente');
+    expect(res.status).toBe(200);
+    expect(res.body.published.pictogramText).toBe('Medio pastel');
+    const student = await ctx.call('/materials/fracciones/adaptations', {
+      token: 'token-estudiante',
+    });
+    expect(student.body).toEqual({ published: res.body.published });
+  });
+
+  it('ignores the old ?view=docente parameter for students', async () => {
+    const res = await ctx.call('/materials/fracciones/adaptations?view=docente', {
+      token: 'token-estudiante',
+    });
+    expect(res.body.draft).toBeUndefined();
   });
 });
 
