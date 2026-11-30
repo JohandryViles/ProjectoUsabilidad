@@ -5,7 +5,11 @@ import userEvent from '@testing-library/user-event';
 import { LazyMotion, domAnimation } from 'framer-motion';
 import App from '../App.jsx';
 
-function renderApp(hash = '#/inicio') {
+function renderApp(hash = '#/inicio', role = 'estudiante') {
+  localStorage.setItem(
+    'incluaula.auth_session',
+    JSON.stringify({ user: { id: `test-${role}`, nombre: 'Cuenta de prueba', rol: role } }),
+  );
   window.history.replaceState(null, '', `/${hash}`);
   return render(
     <LazyMotion features={domAnimation} strict>
@@ -76,6 +80,12 @@ describe('axe accessibility audit', () => {
       'GET /api/materials/ecosistemas/adaptations': {
         published: {
           status: 'approved',
+          summary: {
+            keyIdeas: ['Ecosistema conecta a los seres vivos con su entorno.'],
+            sections: [
+              { heading: 'Resumen', points: ['El ecosistema incluye la vida y su entorno.'] },
+            ],
+          },
           glossary: [
             {
               term: 'Ecosistema',
@@ -96,7 +106,16 @@ describe('axe accessibility audit', () => {
     });
     const user = userEvent.setup();
     renderApp('#/clase');
-    const term = await screen.findByText('Ecosistema');
+    const [inlineTerm] = await screen.findAllByRole('button', {
+      name: 'Ver definición de Ecosistema',
+    });
+    await user.click(inlineTerm);
+    expect(screen.getByRole('dialog', { name: 'Definición de Ecosistema' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Definición de Ecosistema' })).toBeNull();
+    expect(document.activeElement).toBe(inlineTerm);
+
+    const term = screen.getByText('Ecosistema', { selector: 'summary' });
     await user.click(term);
     expect(screen.getByText('Los seres vivos y su entorno.')).toBeTruthy();
     expect(screen.getByText('Ejemplo: Un bosque.')).toBeTruthy();
@@ -105,10 +124,10 @@ describe('axe accessibility audit', () => {
 
   it('checks the teacher tools and accessibility preferences dialog', async () => {
     const user = userEvent.setup();
-    renderApp('#/herramientas');
+    renderApp('#/herramientas', 'docente');
     await screen.findByText(/El servidor no está disponible/);
     await expectNoAxeViolations();
-    await user.click(screen.getByRole('button', { name: 'Accesibilidad' }));
+    await user.click(screen.getByRole('button', { name: /Accesibilidad/ }));
     await screen.findByRole('dialog', { name: 'Preferencias de accesibilidad' });
     await expectNoAxeViolations();
   });

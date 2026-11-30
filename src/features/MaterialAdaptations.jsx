@@ -1,8 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { Switch } from '../components/Switch.jsx';
-import { Shapes } from '../components/icons.jsx';
+import { BookOpen, Shapes } from '../components/icons.jsx';
 import { PictogramText } from './PictogramView.jsx';
+
+/**
+ * Reemplaza menciones exactas de términos del glosario en un texto por botones
+ * interactivos que abren el popover emergente accesible (RF-16, WCAG 1.4.13).
+ */
+function renderWithGlossaryButtons(text, glossary, onSelectTerm, activeTerm) {
+  if (!text || !glossary || !glossary.length) return text;
+
+  // Ordenar términos por longitud descendente para evitar solapamientos
+  const sortedTerms = [...glossary]
+    .filter((g) => g.term?.trim())
+    .sort((a, b) => b.term.length - a.term.length);
+  if (!sortedTerms.length) return text;
+
+  const escapedTerms = sortedTerms.map((t) => t.term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const regex = new RegExp(`\\b(${escapedTerms.join('|')})\\b`, 'gi');
+
+  const parts = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const matchedWord = match[0];
+    const item = sortedTerms.find((t) => t.term.toLowerCase() === matchedWord.toLowerCase());
+    const isCurrent = activeTerm?.term?.toLowerCase() === item?.term?.toLowerCase();
+
+    parts.push(
+      <button
+        key={`glossary-btn-${match.index}`}
+        type="button"
+        className={`inline-glossary-term-button ${isCurrent ? 'active' : ''}`}
+        onClick={(e) => onSelectTerm(item, e.currentTarget)}
+        aria-haspopup="dialog"
+        aria-expanded={isCurrent}
+        aria-label={`Ver definición de ${item.term}`}
+      >
+        {matchedWord}
+      </button>,
+    );
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts;
+}
 
 /**
  * Vista de estudiante: muestra solo las adaptaciones aprobadas por el docente
@@ -13,6 +64,40 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
   const [loadState, setLoadState] = useState('loading');
   const [loadError, setLoadError] = useState('');
   const [showPictograms, setShowPictograms] = useState(defaultPictograms);
+
+  // RF-16: Término activo para el popover emergente y referencia para foco
+  const [activeTerm, setActiveTerm] = useState(null);
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
+
+  function handleSelectTerm(termObj, buttonElement) {
+    if (activeTerm?.term === termObj.term) {
+      setActiveTerm(null);
+      triggerRef.current = null;
+    } else {
+      triggerRef.current = buttonElement;
+      setActiveTerm(termObj);
+    }
+  }
+
+  function handleClosePopover() {
+    setActiveTerm(null);
+    triggerRef.current?.focus();
+    triggerRef.current = null;
+  }
+
+  useEffect(() => {
+    if (!activeTerm) return;
+    popoverRef.current?.focus();
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        handleClosePopover();
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [activeTerm]);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +130,40 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
 
   return (
     <div className="adaptations">
+      {/* RF-16: Popover emergente accesible */}
+      {activeTerm && (
+        <div
+          role="dialog"
+          aria-label={`Definición de ${activeTerm.term}`}
+          className="glossary-floating-popover"
+          ref={popoverRef}
+          tabIndex={-1}
+        >
+          <div className="glossary-popover-header">
+            <span className="popover-label">
+              <BookOpen size={16} /> Término del glosario
+            </span>
+            <h4>{activeTerm.term}</h4>
+            <button
+              type="button"
+              className="popover-close-btn"
+              onClick={handleClosePopover}
+              aria-label="Cerrar definición (Escape)"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="glossary-popover-body">
+            <p>{activeTerm.definition}</p>
+            {activeTerm.example && (
+              <p className="glossary-example">
+                <strong>Ejemplo:</strong> {activeTerm.example}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {summary?.sections?.length > 0 && (
         <section aria-labelledby="adapt-summary">
           <h3 id="adapt-summary">Resumen en lenguaje claro</h3>
@@ -53,7 +172,9 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
               <h4>Ideas principales</h4>
               <ul>
                 {summary.keyIdeas.map((idea) => (
-                  <li key={idea}>{idea}</li>
+                  <li key={idea}>
+                    {renderWithGlossaryButtons(idea, glossary, handleSelectTerm, activeTerm)}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -63,7 +184,9 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
               <h4>{s.heading}</h4>
               <ul>
                 {s.points.map((p) => (
-                  <li key={p}>{p}</li>
+                  <li key={p}>
+                    {renderWithGlossaryButtons(p, glossary, handleSelectTerm, activeTerm)}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -91,7 +214,9 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
       {plain?.simplified && (
         <section aria-labelledby="adapt-plain">
           <h3 id="adapt-plain">Lectura fácil</h3>
-          <p className="plain-text">{plain.simplified}</p>
+          <p className="plain-text">
+            {renderWithGlossaryButtons(plain.simplified, glossary, handleSelectTerm, activeTerm)}
+          </p>
           <details>
             <summary>Ver el texto original</summary>
             <p>{plain.original}</p>

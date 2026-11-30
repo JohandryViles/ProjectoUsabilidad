@@ -14,6 +14,15 @@ function renderApp() {
   );
 }
 
+function signInAsStudent() {
+  localStorage.setItem(
+    'incluaula.auth_session',
+    JSON.stringify({
+      user: { id: 'test-student', nombre: 'Estudiante de prueba', rol: 'estudiante' },
+    }),
+  );
+}
+
 describe('frontend accessibility regressions', () => {
   it('keeps the visible brand in its accessible name and hides decorative SVGs', () => {
     const { container } = renderApp();
@@ -43,7 +52,7 @@ describe('frontend accessibility regressions', () => {
   it('associates switch descriptions and persists the chosen theme', async () => {
     const user = userEvent.setup();
     renderApp();
-    await user.click(screen.getByRole('button', { name: 'Accesibilidad' }));
+    await user.click(screen.getByRole('button', { name: /Accesibilidad/ }));
     const dialog = screen.getByRole('dialog', { name: 'Preferencias de accesibilidad' });
     for (const control of within(dialog).getAllByRole('switch')) {
       const description = document.getElementById(control.getAttribute('aria-describedby'));
@@ -55,11 +64,27 @@ describe('frontend accessibility regressions', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Restablecer' }));
     expect(initialPrefs()).toEqual(DEFAULTS);
   });
+
+  it('anuncia y activa el atajo Alt+A del menú de accesibilidad', async () => {
+    renderApp();
+    const trigger = screen.getByRole('button', { name: /Accesibilidad/ });
+    expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Alt+A');
+    expect(trigger.textContent).toContain('Alt+A');
+    expect(document.getElementById(trigger.getAttribute('aria-describedby')).textContent).toContain(
+      'Alt+A',
+    );
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', altKey: true, bubbles: true }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Preferencias de accesibilidad' }),
+    ).toBeTruthy();
+  });
 });
 
 describe('navigation and stored data', () => {
   it('opens a copied library URL and follows browser history changes', async () => {
     const user = userEvent.setup();
+    signInAsStudent();
     window.history.replaceState(null, '', '/#/biblioteca');
     renderApp();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Un mundo por descubrir.');
@@ -85,6 +110,7 @@ describe('navigation and stored data', () => {
 
   it('filters accented titles when the query has no accent', async () => {
     const user = userEvent.setup();
+    signInAsStudent();
     window.history.replaceState(null, '', '/#/biblioteca');
     renderApp();
     await user.type(

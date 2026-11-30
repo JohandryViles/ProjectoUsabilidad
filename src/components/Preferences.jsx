@@ -15,6 +15,7 @@ import {
   Moon,
   MousePointer2,
   Palette,
+  RotateCcw,
   Rows3,
   Scan,
   Shapes,
@@ -46,9 +47,20 @@ function Segmented({ name, options, value, onChange }) {
   );
 }
 
-export function Preferences({ prefs, update, reset, onClose, systemReduced, speechSupported }) {
+export function Preferences({
+  prefs,
+  update,
+  reset,
+  onClose,
+  systemReduced,
+  speechSupported,
+  user,
+  restoreProfile,
+}) {
   const rateId = useId();
   const rateIndex = Math.max(0, TTS_RATES.indexOf(prefs.ttsRate));
+  const profileSaved =
+    user?.id && !['demo-', 'local-', 'user-'].some((prefix) => user.id.startsWith(prefix));
   return (
     <Modal
       title="Preferencias de accesibilidad"
@@ -59,7 +71,11 @@ export function Preferences({ prefs, update, reset, onClose, systemReduced, spee
       <div className="drawer-content">
         <div className="save-note">
           <ShieldCheck size={17} />
-          <span>Se guardan en este navegador automáticamente.</span>
+          <span>
+            {profileSaved
+              ? 'Se guardan en tu perfil y en este navegador automáticamente.'
+              : 'Se guardan en este navegador automáticamente.'}
+          </span>
         </div>
         <fieldset>
           <legend>
@@ -257,6 +273,15 @@ export function Preferences({ prefs, update, reset, onClose, systemReduced, spee
         </div>
       </div>
       <div className="drawer-footer">
+        {restoreProfile && user?.discapacidades?.length > 0 && (
+          <button
+            type="button"
+            className="button secondary restore-profile-button"
+            onClick={restoreProfile}
+          >
+            <RotateCcw size={16} /> Restaurar las recomendaciones de mi perfil
+          </button>
+        )}
         <button className="text-button" onClick={reset}>
           Restablecer
         </button>

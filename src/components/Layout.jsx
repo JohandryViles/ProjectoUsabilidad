@@ -5,10 +5,11 @@ import {
   Heart,
   ChevronRight,
   GraduationCap,
+  LogOut,
 } from './icons.jsx';
 import { PAGE_HASH } from '../hooks/useNavigation.js';
 
-export function Sidebar({ nav, page, saved, setModal }) {
+export function Sidebar({ nav, page, saved, setModal, user }) {
   return (
     <>
       <aside className="sidebar" aria-label="Barra lateral">
@@ -21,7 +22,10 @@ export function Sidebar({ nav, page, saved, setModal }) {
           </span>
         </a>
         <div className="workspace-label">
-          <span className="small-dot" /> TU ESPACIO DE APRENDIZAJE
+          <span className="small-dot" />{' '}
+          {user
+            ? `HOLA, ${user.nombre?.toUpperCase() || 'ESTUDIANTE'}`
+            : 'TU ESPACIO DE APRENDIZAJE'}
         </div>
         <nav aria-label="Navegación principal">
           <p className="nav-label">APRENDER</p>
@@ -74,27 +78,50 @@ export function Sidebar({ nav, page, saved, setModal }) {
   );
 }
 
-export function Topbar({ nav, page, setModal }) {
+export function Topbar({ nav, page, setModal, user, onLogout }) {
+  const currentNav = nav.find((n) => n.id === page);
   return (
     <>
       <header className="topbar">
         <div className="breadcrumb">
           <span>Mi espacio</span>
           <ChevronRight size={14} />
-          <strong>{nav.find((n) => n.id === page).label}</strong>
+          <strong>{currentNav?.label || 'Mi espacio'}</strong>
         </div>
         <a className="mobile-brand" href="#/inicio">
           <BookOpen size={24} /> IncluAula IA
         </a>
         <div className="topbar-actions">
+          {user ? (
+            <div className="user-header-info">
+              <span className="user-display-name">{user.nombre || user.email}</span>
+              <button
+                type="button"
+                className="button secondary logout-button"
+                onClick={onLogout}
+                aria-label="Cerrar sesión"
+              >
+                <LogOut size={16} />
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          ) : (
+            <a href="#/ingresar" className="button secondary header-login-link">
+              Iniciar sesión
+            </a>
+          )}
           <button
-            aria-label="Accesibilidad"
             className="preferences-trigger"
             onClick={() => setModal('preferences')}
+            aria-keyshortcuts="Alt+A"
+            aria-describedby="accessibility-shortcut-help"
           >
             <SlidersHorizontal size={17} />
             <span>Accesibilidad</span>
-            <span className="shortcut-dot" />
+            <span className="shortcut-badge">Alt+A</span>
+            <span id="accessibility-shortcut-help" className="sr-only">
+              Atajo de teclado: Alt+A.
+            </span>
           </button>
           <span className="profile-avatar" aria-hidden="true">
             <GraduationCap size={21} />

@@ -81,7 +81,10 @@ export function ReadAloud({ rate }) {
     if (voice) utterance.voice = voice;
     utterance.onboundary = (event) => {
       if (event.name === 'word') {
-        setHighlightAvailable(highlightWord(main, textOffset + event.charIndex, event.charLength));
+        const slice = text.slice(event.charIndex);
+        const match = slice.match(/^\S+/);
+        const charLength = event.charLength || (match ? match[0].length : 1);
+        setHighlightAvailable(highlightWord(main, textOffset + event.charIndex, charLength));
       }
     };
     utterance.onend = () => {

@@ -14,7 +14,7 @@ function renderApp() {
 }
 
 async function openPreferences(user) {
-  await user.click(screen.getByRole('button', { name: 'Accesibilidad' }));
+  await user.click(screen.getByRole('button', { name: /Accesibilidad/ }));
   return screen.getByRole('dialog', { name: 'Preferencias de accesibilidad' });
 }
 

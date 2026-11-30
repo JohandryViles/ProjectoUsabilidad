@@ -38,6 +38,12 @@ const publishedAdaptations = {
 };
 
 function renderClassroom() {
+  localStorage.setItem(
+    'incluaula.auth_session',
+    JSON.stringify({
+      user: { id: 'test-student', nombre: 'Estudiante de prueba', rol: 'estudiante' },
+    }),
+  );
   window.history.replaceState(null, '', '/#/clase');
   globalThis.fetch = vi.fn(async (url) => {
     const path = String(url).split('?')[0];
