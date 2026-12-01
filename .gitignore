@@ -6,3 +6,4 @@ dist/
 server/data/
 .vercel
 .env*.local
+supabase/.temp/

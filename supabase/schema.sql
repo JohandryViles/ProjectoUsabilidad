@@ -37,11 +37,13 @@ create policy "perfiles: editar el propio" on public.perfiles
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
--- El usuario solo puede editar estas columnas. «rol» queda fuera: su valor inicial
--- se asigna en el trigger de registro según el tipo elegido.
+-- El usuario solo puede editar estas columnas. «rol» y «tipo_usuario» quedan fuera: el
+-- trigger de registro los fija según el tipo elegido, y el rol depende del tipo, así que
+-- cambiar el tipo después daría acceso docente. (El revoke de la tabla también retira los
+-- permisos por columna concedidos antes.)
 revoke insert, update, delete on public.perfiles from anon, authenticated;
 grant select on public.perfiles to authenticated;
-grant update (nombre, tipo_usuario, discapacidades, preferencias, consentimiento_datos)
+grant update (nombre, discapacidades, preferencias, consentimiento_datos)
   on public.perfiles to authenticated;
 
 create or replace function public.tocar_updated_at()
@@ -90,6 +92,33 @@ $$;
 drop trigger if exists al_crear_usuario on auth.users;
 create trigger al_crear_usuario after insert on auth.users
   for each row execute function public.crear_perfil();
+
+-- Reparación (idempotente). Las cuentas creadas antes de este trigger, o con su versión
+-- anterior, se quedaron sin perfil o como «estudiante» aunque eligieran «Profesional /
+-- docente». Sin perfil, la app las trata como estudiantes y no guarda sus preferencias.
+insert into public.perfiles (id, nombre, rol, tipo_usuario, discapacidades, consentimiento_datos)
+select
+  u.id,
+  coalesce(u.raw_user_meta_data ->> 'nombre', ''),
+  case when u.raw_user_meta_data ->> 'tipo_usuario' = 'profesional' then 'docente' else 'estudiante' end,
+  case when u.raw_user_meta_data ->> 'tipo_usuario' = 'profesional' then 'profesional' else 'con_discapacidad' end,
+  coalesce(
+    array(
+      select d from jsonb_array_elements_text(
+        case when jsonb_typeof(u.raw_user_meta_data -> 'discapacidades') = 'array'
+             then u.raw_user_meta_data -> 'discapacidades' else '[]'::jsonb end
+      ) as d
+      where d in ('visual', 'auditiva', 'cognitiva', 'motriz')
+    ),
+    '{}'
+  ),
+  coalesce((u.raw_user_meta_data ->> 'consentimiento_datos')::boolean, false)
+from auth.users u
+where not exists (select 1 from public.perfiles p where p.id = u.id)
+on conflict (id) do nothing;
+
+update public.perfiles set rol = 'docente'
+where tipo_usuario = 'profesional' and rol <> 'docente';
 
 -- ---------------------------------------------------------------------------
 -- transcripts
