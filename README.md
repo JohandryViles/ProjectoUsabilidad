@@ -4,12 +4,14 @@ Frontend en React, Framer Motion y Lucide React. Requiere Node.js 22.13 o poster
 
 ## Alcance
 
+- Registro en dos pasos e inicio de sesión; perfiles de accesibilidad con preferencias guardadas en Supabase, rutas limitadas por sesión y herramientas IA visibles solo para cuentas con rol docente.
+
 - Sistema de diseño con tokens semánticos en `src/styles.css`: colores, tipografías, espaciado, radios, foco y superficies.
 - Temas claro, oscuro y alto contraste; texto al 100 %, 112 %, 125 % y 150 %; espaciado de lectura; reducción de movimiento y modo concentración.
 - Layout adaptable, navegación, biblioteca de muestra, búsqueda, filtros y favoritos locales.
 - Panel modal de preferencias con controles nativos, foco contenido en el panel, cierre con Escape y restauración del foco.
 - Enlace para saltar al contenido, regiones semánticas, nombres de controles, estados de selección y avisos para lectores de pantalla.
-- Preferencias persistentes en localStorage. Si el navegador bloquea el almacenamiento, los controles siguen funcionando durante la visita y se muestra un aviso.
+- Preferencias persistentes en localStorage y, cuando hay una sesión Supabase, sincronizadas con el perfil. Si el almacenamiento local falla, los controles siguen funcionando durante la visita y se muestra un aviso.
 - Animaciones con Framer Motion; se respeta `prefers-reduced-motion` y la preferencia interna. Iconos de Lucide React.
 - Rutas `#/inicio`, `#/biblioteca` y `#/guardados` compatibles con enlaces directos y con Atrás/Adelante del navegador.
 - Tipografía mínima de 0.75 rem (12 px al tamaño normal); bordes interactivos independientes de los separadores decorativos.
@@ -17,9 +19,9 @@ Frontend en React, Framer Motion y Lucide React. Requiere Node.js 22.13 o poster
 
 ## Límites de integración
 
-Las tarjetas son ejemplos, no lecciones implementadas. Los endpoints de IA, la transcripción, el VTT, los resúmenes, el lenguaje claro, el alt-text y ARASAAC los implementa el integrante B (sección siguiente). La lectura en voz alta usa la síntesis de voz del navegador. No se implementa la vista de clase. No se incluyen prototipo Figma, auditorías de herramientas externas, estudios con usuarios, informe ni presentación; esas tareas corresponden a C.
+La biblioteca contiene materiales de ejemplo. El backend y las herramientas de IA están en `server/`. La vista de clase muestra transcripciones aprobadas y adaptaciones publicadas. El registro y el login usan Supabase cuando está configurado; sin Supabase, se usan perfiles simulados en el navegador, sin autenticación real.
 
-Los datos de muestra están en `src/data/materials.js`. El panel de detalle muestra solo metadatos. Se puede conectar después con los contenidos y rutas que implementen los demás integrantes. No hay backend ni llamadas a servicios de IA.
+La biblioteca contiene materiales de ejemplo. El backend y las herramientas de IA están en `server/`. La vista de clase muestra transcripciones aprobadas y adaptaciones publicadas. El registro y el login usan Supabase cuando está configurado; sin Supabase, se usan perfiles simulados en el navegador, sin autenticación real.
 
 ## Componentes
 
@@ -33,11 +35,15 @@ Los temas redefinen las variables `--bg`, `--surface`, `--surface-soft`, `--text
 
 La paleta de referencia Blue Hour usa `#111522`, `#1E263B`, `#303D59`, `#536684`, `#98A9C4` y `#DCE3EF`. El tema claro combina superficies azul hielo con texto azul profundo; el oscuro invierte esa relación. Alto contraste usa azul hielo sobre azul noche y refuerza los bordes. Los tonos intermedios se asignan a bordes, superficies e ilustraciones según el contraste de cada combinación. Las superficies más claras son variantes de la misma paleta.
 
-La tipografía usa fuentes del sistema; no hace solicitudes a Google Fonts. Favoritos y preferencias se almacenan solo en el navegador actual; no representan cuentas ni progreso académico real.
+La tipografía usa fuentes del sistema; no hace solicitudes a Google Fonts. Los favoritos se guardan en el navegador. Las preferencias se guardan allí y se sincronizan con Supabase cuando hay sesión; no representan progreso académico real.
 
 ## Comprobaciones del frontend
 
-`npm run check` ejecuta lint, doce pruebas de regresión del frontend y la compilación. `npm run format:check` comprueba el formato. Las pruebas cubren nombres accesibles, iconos decorativos, guardados, descripciones de interruptores, persistencia, rutas y búsqueda sin tildes. Las pruebas de paleta leen los tokens reales de CSS y verifican texto y botones a 4.5:1 o más, texto a 7:1 o más en alto contraste, y bordes de controles y foco a 3:1 o más. La configuración de GitHub Actions ejecuta esas mismas comprobaciones cuando el repositorio se aloja en GitHub. Estas pruebas no reemplazan las auditorías ni los estudios con usuarios del integrante C.
+`npm run check` ejecuta lint, las pruebas de regresión del frontend y del servidor, y la compilación. `npm run format:check` comprueba el formato. Las pruebas cubren nombres accesibles, iconos decorativos, guardados, descripciones de interruptores, persistencia, rutas y búsqueda sin tildes. Las pruebas de paleta leen los tokens reales de CSS y verifican texto y botones a 4.5:1 o más, texto a 7:1 o más en alto contraste, y bordes de controles y foco a 3:1 o más. La configuración de GitHub Actions ejecuta esas mismas comprobaciones cuando el repositorio se aloja en GitHub.
+
+`npm run audit:axe` comprueba las vistas de inicio, biblioteca, herramientas y clase, incluido el diálogo de preferencias y el glosario desplegable. jsdom no evalúa contraste visual; la paleta tiene pruebas separadas y Lighthouse se ejecuta en un navegador real con `npm run audit:lighthouse -- http://localhost:5173/#/clase --only-categories=accessibility` mientras `npm run dev` está activo.
+
+`npm run test:simulation` recorre con datos ficticios la consulta de transcripción aprobada y la apertura/cierre del glosario. Es una prueba funcional automatizada; no sustituye las sesiones con participantes reales ni genera sus métricas.
 
 Esta implementación incluye mecanismos de accesibilidad, pero no constituye una certificación ni sustituye la evaluación asignada al integrante C.
 
@@ -67,7 +73,7 @@ La IA usa el SDK oficial de Anthropic (`@anthropic-ai/sdk`) con el modelo `claud
 | `GET /api/transcripts/:id/vtt` · `/txt`  | Descarga de subtítulos WebVTT o texto                      | RF-05        |
 | `GET/PUT /api/materials/:id/adaptations` | Borrador (solo docente) y versión publicada                | RF-12, RF-13 |
 
-Los errores responden `{ error: { code, message, field } }` con un mensaje en español que indica cómo corregir el problema. Con las variables de Supabase los datos se guardan en Supabase; sin ellas, en `server/data/db.json` (ignorado por git) y sin cuentas.
+Los errores responden `{ error: { code, message, field } }` con un mensaje en español que indica cómo corregir el problema. Con las variables de Supabase, las cuentas, los roles y los datos se guardan en Supabase. Sin esas variables, los datos de la API van a `server/data/db.json` y la autenticación se simula localmente.
 
 ### Pruebas
 

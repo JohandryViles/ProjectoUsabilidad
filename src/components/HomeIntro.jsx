@@ -11,7 +11,7 @@ import {
 } from './icons.jsx';
 import { TEXT_SIZES } from '../preferences.js';
 
-export function HomeIntro({ prefs, reduced, navigate, update, setModal }) {
+export function HomeIntro({ prefs, reduced, navigate, update, setModal, isAuthenticated }) {
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
@@ -29,8 +29,11 @@ export function HomeIntro({ prefs, reduced, navigate, update, setModal }) {
             <br />
             Encuentra la tuya, nosotros te acompañamos.
           </p>
-          <button className="button hero-button" onClick={() => navigate('library')}>
-            Explorar materiales <ArrowRight size={18} />
+          <button
+            className="button hero-button"
+            onClick={() => navigate(isAuthenticated ? 'library' : 'register')}
+          >
+            {isAuthenticated ? 'Explorar materiales' : 'Crear cuenta'} <ArrowRight size={18} />
           </button>
           <div className="hero-bottom">
             <span className="tiny-avatars" aria-hidden="true">

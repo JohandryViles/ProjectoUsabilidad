@@ -42,3 +42,41 @@ export function initialPrefs() {
   for (const key of BOOLEAN_KEYS) prefs[key] = saved[key] === true;
   return { ...DEFAULTS, ...prefs };
 }
+
+/**
+ * Calcula las preferencias iniciales recomendadas según el perfil de discapacidad del usuario.
+ * @param {string[]|string} discapacidades - Lista de discapacidades o discapacidad única.
+ * @returns {typeof DEFAULTS}
+ */
+export function preferenciasPorPerfil(discapacidades = []) {
+  const result = { ...DEFAULTS };
+  const list = Array.isArray(discapacidades)
+    ? discapacidades
+    : typeof discapacidades === 'string'
+      ? [discapacidades]
+      : [];
+
+  if (list.includes('visual')) {
+    result.theme = 'contrast';
+    result.size = 150;
+    result.tts = true;
+    result.strongFocus = true;
+    result.bigCursor = true;
+    result.underlineLinks = true;
+  }
+  if (list.includes('auditiva')) {
+    result.captionsLarge = true;
+  }
+  if (list.includes('cognitiva')) {
+    result.pictograms = true;
+    result.readingMode = true;
+    result.legibleFont = true;
+    result.readingGuide = true;
+    result.reducedMotion = true;
+  }
+  if (list.includes('motriz')) {
+    result.strongFocus = true;
+    result.bigCursor = true;
+  }
+  return result;
+}

@@ -28,6 +28,12 @@ function mockApi(routes) {
 }
 
 function renderTools() {
+  localStorage.setItem(
+    'incluaula.auth_session',
+    JSON.stringify({
+      user: { id: 'test-teacher', nombre: 'Docente de prueba', rol: 'docente' },
+    }),
+  );
   window.history.replaceState(null, '', '/#/herramientas');
   return render(
     <LazyMotion features={domAnimation} strict>

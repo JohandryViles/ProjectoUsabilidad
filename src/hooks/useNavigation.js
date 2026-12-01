@@ -5,6 +5,9 @@ export const PAGE_HASH = {
   library: '#/biblioteca',
   saved: '#/guardados',
   tools: '#/herramientas',
+  classroom: '#/clase',
+  register: '#/registro',
+  login: '#/ingresar',
 };
 
 export function pageFromHash(hash) {
