@@ -103,8 +103,8 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
     const computedPrefs = preferenciasPorPerfil(
       tipoUsuario === 'profesional' ? [] : finalDiscapacidades,
     );
-    // La elección profesional describe el perfil, pero no puede conceder privilegios docentes.
-    const rol = 'estudiante';
+    // El formulario ofrece registro directo como profesional/docente.
+    const rol = tipoUsuario === 'profesional' ? 'docente' : 'estudiante';
     let accountCreated = false;
 
     try {
@@ -338,8 +338,8 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
                 </label>
               </div>
               <small className="field-hint">
-                Las cuentas nuevas comienzan como estudiantes. Un administrador habilita el acceso
-                docente.
+                Si eliges Profesional / docente, tu cuenta tendrá acceso a las herramientas para
+                docentes.
               </small>
             </fieldset>
 

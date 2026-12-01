@@ -37,8 +37,8 @@ create policy "perfiles: editar el propio" on public.perfiles
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
--- El usuario solo puede editar estas columnas. «rol» queda fuera: solo se cambia
--- desde el panel de Supabase (Table Editor) o con la service_role key.
+-- El usuario solo puede editar estas columnas. «rol» queda fuera: su valor inicial
+-- se asigna en el trigger de registro según el tipo elegido.
 revoke insert, update, delete on public.perfiles from anon, authenticated;
 grant select on public.perfiles to authenticated;
 grant update (nombre, tipo_usuario, discapacidades, preferencias, consentimiento_datos)
@@ -58,16 +58,17 @@ create trigger perfiles_updated_at before update on public.perfiles
 
 -- Al registrarse se crea el perfil con los datos enviados en
 -- supabase.auth.signUp({ options: { data: { nombre, tipo_usuario, discapacidades,
--- consentimiento_datos } } }). El rol siempre empieza como «estudiante».
+-- consentimiento_datos } } }). Profesional recibe rol docente; el resto, estudiante.
 create or replace function public.crear_perfil()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
 begin
-  insert into public.perfiles (id, nombre, tipo_usuario, discapacidades, consentimiento_datos)
+  insert into public.perfiles (id, nombre, rol, tipo_usuario, discapacidades, consentimiento_datos)
   values (
     new.id,
     coalesce(meta ->> 'nombre', ''),
+    case when meta ->> 'tipo_usuario' = 'profesional' then 'docente' else 'estudiante' end,
     case when meta ->> 'tipo_usuario' = 'profesional' then 'profesional' else 'con_discapacidad' end,
     coalesce(
       array(
