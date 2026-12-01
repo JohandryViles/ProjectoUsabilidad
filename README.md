@@ -19,9 +19,7 @@ Frontend en React, Framer Motion y Lucide React. Requiere Node.js 22.13 o poster
 
 ## Límites de integración
 
-La biblioteca contiene materiales de ejemplo. El backend y las herramientas de IA están en `server/`. La vista de clase muestra transcripciones aprobadas y adaptaciones publicadas. El registro y el login usan Supabase cuando está configurado; sin Supabase, se usan perfiles simulados en el navegador, sin autenticación real.
-
-La biblioteca contiene materiales de ejemplo. El backend y las herramientas de IA están en `server/`. La vista de clase muestra transcripciones aprobadas y adaptaciones publicadas. El registro y el login usan Supabase cuando está configurado; sin Supabase, se usan perfiles simulados en el navegador, sin autenticación real.
+La biblioteca muestra los materiales que publican los docentes (tabla `materials` y bucket `materiales` de Supabase) y cuatro de ejemplo. Si el servidor no responde, se ven solo los ejemplos. Cada material tiene su página (`#/material/<id>`) con el PDF, la imagen, el video o el texto, la transcripción aprobada y los apoyos publicados. El docente puede alternar entre «Vista docente» y «Vista estudiante». El registro y el login usan Supabase cuando está configurado; sin Supabase, se usan perfiles simulados en el navegador, sin autenticación real.
 
 ## Componentes
 
@@ -49,7 +47,7 @@ Esta implementación incluye mecanismos de accesibilidad, pero no constituye una
 
 ## Integrante B — Multimedia e IA
 
-Backend en `server/` (Node.js + Express 5) y vista «Herramientas IA» (`#/herramientas`) en `src/features/`. Toda salida de IA es un borrador editable: los estudiantes solo ven lo que el docente aprueba. La auditoría del frontend está en [`AUDITORIA.md`](AUDITORIA.md).
+Backend en `server/` (Node.js + Express 5) y vista «Preparar material» (`#/herramientas`) en `src/features/`. El docente sigue tres pasos: sube el material (queda publicado en la biblioteca), elige los apoyos que la IA debe proponer y los revisa y publica con una sola confirmación. Los subtítulos en directo están en una pestaña aparte. Toda salida de IA es un borrador editable: los estudiantes solo ven lo que el docente aprueba. La auditoría del frontend está en [`AUDITORIA.md`](AUDITORIA.md).
 
 ### Puesta en marcha
 
@@ -71,7 +69,12 @@ Gemini usa gemini-3.1-flash-lite por defecto. GEMINI_MODEL permite elegir otro F
 | `GET /api/pictograms?text=`              | Pictogramas de ARASAAC por palabra, con atribución         | RF-17        |
 | `POST/GET/PUT /api/transcripts[/:id]`    | Guardar, revisar y aprobar transcripciones                 | RF-01, RF-10 |
 | `GET /api/transcripts/:id/vtt` · `/txt`  | Descarga de subtítulos WebVTT o texto                      | RF-05        |
+| `GET /api/materials[/:id]`               | Biblioteca y detalle de un material (lectura abierta)      | RF-09        |
+| `POST/PUT/DELETE /api/materials[/:id]`   | Crear, editar y borrar materiales (solo docente)           | RF-09        |
+| `PUT /api/materials/:id/file`            | Archivo en bruto: PDF, PNG, JPG o WEBP de hasta 4 MB       | RF-09        |
 | `GET/PUT /api/materials/:id/adaptations` | Borrador (solo docente) y versión publicada                | RF-12, RF-13 |
+
+El límite de 4 MB por archivo viene del cuerpo máximo de 4,5 MB de las funciones de Vercel. `supabase/schema.sql` crea la tabla, los ejemplos y el bucket; se ejecuta completo en el SQL Editor o con `supabase db query --linked --project-ref <ref> -f <ruta absoluta>/supabase/schema.sql`.
 
 Los errores responden `{ error: { code, message, field } }` con un mensaje en español que indica cómo corregir el problema. Con las variables de Supabase, las cuentas, los roles y los datos se guardan en Supabase. Sin esas variables, los datos de la API van a `server/data/db.json` y la autenticación se simula localmente.
 
