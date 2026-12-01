@@ -54,10 +54,10 @@ Backend en `server/` (Node.js + Express 5) y vista «Herramientas IA» (`#/herra
 ### Puesta en marcha
 
 1. `npm install`
-2. Opcional: `cp .env.example .env` y escribir `ANTHROPIC_API_KEY`. **Sin clave, el servidor funciona en modo demo** con respuestas de ejemplo, útil para probar los flujos y para las pruebas con usuarios sin costo. Con `AI_MODE=demo` se fuerza el modo demo aunque haya clave.
+2. Copia .env.example a .env. Usa AI_PROVIDER=demo para respuestas de ejemplo, AI_PROVIDER=gemini con GEMINI_API_KEY de Google AI Studio o AI_PROVIDER=claude con ANTHROPIC_API_KEY. Sin AI_PROVIDER se mantiene la selección anterior. Usa un proyecto sin facturación para el ensayo gratuito.
 3. `npm run dev` levanta Vite y la API (puerto 8787). Vite redirige `/api` al servidor. Por separado: `npm run dev:web` y `npm run dev:server`.
 
-La IA usa el SDK oficial de Anthropic (`@anthropic-ai/sdk`) con el modelo `claude-opus-5-5`, salidas estructuradas validadas con Zod y respaldo automático del servidor si el modelo rechaza una solicitud. La clave solo vive en el servidor y nunca llega al navegador. Los subtítulos en directo usan la Web Speech API del navegador (Chrome y Edge); en Firefox se pueden escribir las frases a mano.
+Gemini usa gemini-3.1-flash-lite por defecto. GEMINI_MODEL permite elegir otro Flash compatible. Ambos proveedores devuelven JSON estructurado y reciben únicamente contenido del curso. Las claves se configuran en el servidor y Johandry las carga en Vercel. Usa material sin datos personales. Los subtítulos en directo usan la Web Speech API del navegador (Chrome y Edge); en Firefox se pueden escribir las frases a mano.
 
 ### Endpoints
 

@@ -1,3 +1,5 @@
+import { InfoIA } from './features/InfoIA.jsx';
+import { Declaracion } from './features/Declaracion.jsx';
 import { HomeIntro } from './components/HomeIntro.jsx';
 import { Sidebar, Topbar, MobileNav } from './components/Layout.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +38,8 @@ import { PAGE_HASH, useNavigation } from './hooks/useNavigation.js';
 import { supabase } from './api/supabase.js';
 
 const PAGE_COPY = {
+  ia: { title: 'Cómo usamos la IA' },
+  accessibility: { title: 'Declaración de accesibilidad' },
   home: {
     title: 'Tu forma de aprender importa.',
     intro: 'Explora, descubre y aprende a tu ritmo. Este espacio se adapta a ti.',
@@ -65,7 +69,8 @@ const PAGE_COPY = {
     intro: 'Accede con tu cuenta para cargar tu perfil y tus ajustes de accesibilidad.',
   },
 };
-const PUBLIC_PAGES = ['home', 'register', 'login'];
+const SIGNED_OUT_PAGES = ['home', 'register', 'login'];
+const PUBLIC_PAGES = [...SIGNED_OUT_PAGES, 'ia', 'accessibility'];
 
 export default function App() {
   const [prefs, setPrefs] = useState(initialPrefs);
@@ -85,7 +90,7 @@ export default function App() {
     ? 'home'
     : !user && !PUBLIC_PAGES.includes(routePage)
       ? 'home'
-      : user && PUBLIC_PAGES.includes(routePage)
+      : user && SIGNED_OUT_PAGES.includes(routePage)
         ? 'home'
         : routePage === 'tools' && user?.rol !== 'docente'
           ? 'home'
@@ -206,7 +211,7 @@ export default function App() {
       routePage;
     const requiresRedirect = !user
       ? !PUBLIC_PAGES.includes(requestedPage)
-      : PUBLIC_PAGES.includes(requestedPage) ||
+      : SIGNED_OUT_PAGES.includes(requestedPage) ||
         (requestedPage === 'tools' && user.rol !== 'docente');
     if (requiresRedirect) navigate('home');
   }, [authReady, user, routePage, navigate]);
@@ -388,7 +393,7 @@ export default function App() {
                 <span className="small-dot" /> UN ESPACIO PARA TODAS LAS PERSONAS
               </p>
               <h1>{PAGE_COPY[page]?.title || 'IncluAula IA'}</h1>
-              <p>{PAGE_COPY[page]?.intro || ''}</p>
+              {PAGE_COPY[page]?.intro && <p>{PAGE_COPY[page].intro}</p>}
             </div>
             <span className="welcome-mark" aria-hidden="true">
               <Sparkles size={24} />
@@ -430,7 +435,9 @@ export default function App() {
               <ToolsPage announce={setNotice} />
             ))}
           {page === 'classroom' && <ClassroomPage defaultPictograms={prefs.pictograms} />}
-          {page !== 'tools' && page !== 'classroom' && page !== 'register' && page !== 'login' && (
+          {page === 'ia' && <InfoIA />}
+          {page === 'accessibility' && <Declaracion />}
+          {['home', 'library', 'saved'].includes(page) && (
             <section className="materials-section" aria-labelledby="materials-title">
               <div className="section-heading">
                 <div>
@@ -564,7 +571,7 @@ export default function App() {
             <span className="footer-brand">
               <BookOpen size={16} /> IncluAula IA
             </span>
-            <p>La educación es mejor cuando cabemos todos.</p>
+            <a href="#/accesibilidad">Declaración de accesibilidad</a>
             <span className="footer-heart">
               <Heart size={13} /> Hecho para incluir
             </span>

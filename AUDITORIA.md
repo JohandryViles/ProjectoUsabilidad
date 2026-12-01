@@ -61,7 +61,30 @@ En pantallas de 320 px, la barra del modo lectura y el reproductor de voz se com
 | RF-05: notas en PDF accesible                                         | Solo hay TXT y VTT                                                     | Generar un PDF etiquetado desde el resumen aprobado o, como mínimo, una versión HTML imprimible.                                         | B                    |
 | Cuentas y roles (docente/estudiante)                                  | No hay autenticación: cualquiera puede publicar adaptaciones           | Antes de un piloto real, proteger `PUT /api/materials/*` y `/api/transcripts` con un rol de docente.                                     | Equipo               |
 
-## 5. Otras mejoras propuestas (sin cambios de código)
+## 5. Segunda prueba en Vercel
+
+Evaluación del 30 de noviembre de 2026 en [IncluAula en Vercel](https://incluaula-ia.vercel.app/), en Edge de escritorio. El endpoint /api/health devolvió modo demo. La revisión cubrió las vistas accesibles sin sesión y usó datos ficticios para abrir el segundo paso, sin enviar el formulario.
+
+| Pantalla             | Lighthouse (accesibilidad)                              | axe                                                    | WAVE                 | NVDA      |
+| -------------------- | ------------------------------------------------------- | ------------------------------------------------------ | -------------------- | --------- |
+| Registro, paso 1     | [100/100](docs/capturas/registro-lighthouse.html)       | [0 infracciones](docs/capturas/registro-axe.png)       | Sin resultado válido | Pendiente |
+| Registro, paso 2     | [100/100](docs/capturas/registro-paso2-lighthouse.html) | [0 infracciones](docs/capturas/registro-paso2-axe.png) | Pendiente            | Pendiente |
+| Inicio de sesión     | [100/100](docs/capturas/ingreso-lighthouse.html)        | [0 infracciones](docs/capturas/ingreso-axe.png)        | Sin resultado válido | —         |
+| Biblioteca y detalle | Requiere sesión                                         | Requiere sesión                                        | Requiere sesión      | —         |
+| Herramientas         | Requiere rol docente                                    | Requiere rol docente                                   | Requiere rol docente | —         |
+
+WAVE web informó que faltaban encabezados y regiones mientras la vista del informe seguía cargando. El resultado no corresponde de forma verificable al formulario de [registro](docs/capturas/registro-wave.png) ni al de [inicio de sesión](docs/capturas/ingreso-wave.png). Repetir con WAVE en el navegador sobre las vistas cargadas. El recorrido con NVDA queda pendiente porque no se encontró una instalación disponible en este equipo. Las puntuaciones automáticas cubren las comprobaciones que ejecutó cada herramienta.
+
+Para WCAG-EM, registrar URL, fecha, navegador, versión de herramientas, alcance y estado de autenticación. En NVDA recorrer ambos pasos, incluidos errores, avance y retroceso, consentimiento, envío y confirmación. Registrar criterio, impacto, resultado esperado, resultado observado y evidencia por hallazgo.
+
+| Hallazgo de revisión local                                                           | Responsable |
+| ------------------------------------------------------------------------------------ | ----------- |
+| El registro exige consentimiento aunque no se compartan opciones de discapacidad.    | Andy        |
+| Falta verificar un flujo de borrado de datos de discapacidad del perfil y metadatos. | Johandry    |
+
+Guardar evidencias en docs/capturas/ sin datos personales ni credenciales. Usar un nombre con pantalla y herramienta, por ejemplo registro-paso2-nvda.png.
+
+## 6. Otras mejoras propuestas (sin cambios de código)
 
 1. **Zoom al 200 % y reajuste a 320 px (1.4.4, 1.4.10):** el tamaño interno de texto llega solo al 125 %. Conviene añadir una prueba en navegador (por ejemplo con Playwright) que use zoom al 200 % y ancho de 320 px y compruebe que no hay desplazamiento horizontal. La revisión visual de esta entrega no encontró desbordes después de C5.
 2. **Pruebas automáticas con axe:** añadir `vitest-axe` o `@axe-core/playwright` para detectar regresiones de nombres, roles y contraste en cada vista.
@@ -72,7 +95,7 @@ En pantallas de 320 px, la barra del modo lectura y el reproductor de voz se com
 7. **Dependencias:** `npm audit` informa de 8 vulnerabilidades (3 moderadas, 5 altas), todas en dependencias de desarrollo (`picomatch`, `minimatch`). En producción hay 0. `npm audit fix` sin `--force` resuelve la mayoría; el resto depende de versiones nuevas de las herramientas.
 8. **Pictogramas en tema oscuro:** las tarjetas de pictogramas mantienen fondo blanco porque los pictogramas de ARASAAC están dibujados sobre blanco. Validar con usuarios de U3 si en tema oscuro resulta deslumbrante.
 
-## 6. Decisiones de accesibilidad en las funciones del integrante B
+## 7. Decisiones de accesibilidad en las funciones del integrante B
 
 - **Revisión docente obligatoria:** toda salida de IA lleva el aviso «Sugerencia de IA · revisa y edita antes de publicar» con texto e icono (1.4.1). Es editable y solo llega a los estudiantes tras una confirmación explícita (3.3.4). La API pública devuelve únicamente lo aprobado (RF-12, RF-13).
 - **Subtítulos en directo:** el texto parcial se muestra, pero la región de subtítulos tiene `aria-live="off"` por defecto para no tapar el audio de la clase. El estudiante puede activar la lectura (F3, 4.1.3). Hay «Pausar desplazamiento / Volver al directo» (2.2.2) y un campo para añadir frases a mano si el navegador no admite reconocimiento de voz (Firefox).

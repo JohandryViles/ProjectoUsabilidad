@@ -1,0 +1,22 @@
+# Guion de la segunda prueba de IncluAula
+
+Alejo modera. Usar el mismo material de la biblioteca en las cinco sesiones. Preparar un texto didáctico, una imagen sin personas ni datos personales y una frase para los subtítulos. Abrir cada cuenta en un perfil de navegador separado y verificar las preferencias iniciales. Confirmar el proveedor en /api/health. Si se usa el modo demo, anunciar que las respuestas son de ejemplo.
+
+| Tiempo    | Cuenta                           | Pasos y resultado esperado                                                                                                                                                                                                                                                                                              |
+| --------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0–3 min   | Prof. Alejandro Castro · docente | Iniciar sesión → Herramientas IA → elegir el material → subir la imagen → Sugerir descripción → editar el texto alternativo → Publicar descripción → confirmar. Generar y publicar también lenguaje claro y preparar pictogramas para Lucas. Verificar desde la cuenta estudiante que solo aparece la versión aprobada. |
+| 3–5 min   | Sofía Valdivieso · visual        | Iniciar sesión → comprobar alto contraste, texto al 150 % y lectura activada → ir a Biblioteca usando Tab y Enter → abrir el material → activar la lectura → cerrar con Escape y comprobar que el foco vuelve al control anterior.                                                                                      |
+| 5–7 min   | Mateo Benítez · auditiva         | Iniciar sesión → abrir Clase → comprobar la preferencia de subtítulos grandes → abrir la transcripción aprobada → leer una frase y descargar el archivo VTT. El docente demuestra la pausa y la vuelta al directo en Herramientas IA. Si falla el micrófono, añade la frase manualmente.                                |
+| 7–9 min   | Lucas Morales · cognitiva        | Iniciar sesión → comprobar modo lectura y tipografía legible → abrir el material → leer la versión en lenguaje claro → volver al original → activar o revisar los pictogramas. Nombrar una idea entendida con la adaptación.                                                                                            |
+| 9–11 min  | Camila Rivas · motriz            | Iniciar sesión sin ratón → saltar al contenido → buscar y abrir el material con teclado → guardarlo → cerrar con Escape y revisar el foco reforzado. Comprobar cursor grande desde las preferencias.                                                                                                                    |
+| 11–13 min | Todas                            | Mostrar Cómo usamos la IA y la declaración. Registrar éxito, ayuda necesaria o bloqueo por cuenta, con pantalla y paso reproducible.                                                                                                                                                                                    |
+
+Al cerrar el ensayo, Alejo registra los resultados en AUDITORIA.md. Derivar interfaz a Andy y autenticación, persistencia, roles o proveedor a Johandry. Repetir cualquier paso bloqueante con la misma cuenta.
+
+## Ensayo técnico local del 30 de noviembre de 2026
+
+Los cinco perfiles iniciaron sesión en Edge con el proveedor demo y las cuentas incorporadas de prueba. El docente abrió Herramientas IA, envió una imagen de 2000 × 1000 como JPEG de 1600 × 800 de menos de 3 MB, editó la sugerencia y confirmó su publicación. Los cuatro perfiles de estudiante abrieron sus vistas de clase o biblioteca con los ajustes iniciales esperados y pudieron abrir las dos páginas informativas. El ensayo en vivo con las cuentas de Vercel queda pendiente.
+
+## Prueba local con Gemini
+
+El 30 de noviembre de 2026 se verificaron resumen, glosario, lenguaje claro y texto alternativo con Gemini 3.1 Flash-Lite y material ficticio. Las cuatro respuestas pasaron sus esquemas Zod y quedaron marcadas para revisión docente. La prueba utilizó el proyecto de nivel gratuito. La activación en Vercel corresponde a Johandry.

@@ -1,3 +1,5 @@
+import { GoogleGenAI } from '@google/genai';
+import { toJSONSchema } from 'zod/v4';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { prompts } from './prompts.js';
@@ -51,16 +53,53 @@ function translateError(error) {
 }
 
 /**
- * Servicio de IA. Con `client` usa Claude; sin él responde en modo demo.
+ * Servicio de IA. Sin cliente responde en modo demo.
  * Todas las salidas son borradores que el docente debe revisar.
  */
-export function createAiService({ client } = {}) {
-  const mode = client ? 'claude' : 'demo';
+export function createAiService({ client, gemini, geminiModel = 'gemini-3.1-flash-lite' } = {}) {
+  const mode = gemini ? 'gemini' : client ? 'claude' : 'demo';
 
   async function run(task, schema, input, content) {
-    if (!client) return { ...demo[task](input), source: 'demo', requiresReview: true };
+    if (mode === 'demo') return { ...demo[task](input), source: 'demo', requiresReview: true };
     try {
       const prompt = prompts[task];
+      if (gemini) {
+        const parts = [{ text: prompt.user(input) }];
+        if (task === 'altText') {
+          // Gemini accepts PNG, JPEG and WebP. The image panel converts GIFs before upload.
+          if (input.mediaType === 'image/gif') {
+            throw new AiError(
+              400,
+              'image_format',
+              'Convierte el GIF a PNG o JPEG antes de enviarlo.',
+            );
+          }
+          parts.unshift({ inlineData: { mimeType: input.mediaType, data: input.imageBase64 } });
+        }
+        const response = await gemini.models.generateContent({
+          model: geminiModel,
+          contents: [{ role: 'user', parts }],
+          config: {
+            systemInstruction: prompt.system,
+            responseMimeType: 'application/json',
+            responseJsonSchema: toJSONSchema(schema, { target: 'draft-7', io: 'input' }),
+          },
+        });
+        let parsed;
+        try {
+          parsed = schema.safeParse(JSON.parse(response.text));
+        } catch {
+          throw new AiError(502, 'ai_incomplete', 'La IA no devolvió una respuesta JSON completa.');
+        }
+        if (!parsed.success) {
+          throw new AiError(
+            502,
+            'ai_incomplete',
+            'La respuesta de la IA no tiene el formato esperado.',
+          );
+        }
+        return { ...parsed.data, source: 'gemini', requiresReview: true };
+      }
       const response = await client.beta.messages.parse({
         model: MODEL,
         max_tokens: 16000,
@@ -86,6 +125,19 @@ export function createAiService({ client } = {}) {
       }
       return { ...response.parsed_output, source: 'claude', requiresReview: true };
     } catch (error) {
+      if (gemini && !(error instanceof AiError)) {
+        if (error.status === 429) {
+          throw new AiError(
+            503,
+            'ai_busy',
+            'Se alcanzó el límite de Gemini. Intenta de nuevo más tarde.',
+          );
+        }
+        if ([401, 403].includes(error.status)) {
+          throw new AiError(502, 'ai_auth', 'Revisa la clave y el acceso a Gemini.');
+        }
+        throw new AiError(502, 'ai_error', 'Gemini no pudo procesar este contenido.');
+      }
       throw translateError(error);
     }
   }
@@ -107,6 +159,21 @@ export function createAiService({ client } = {}) {
 }
 
 export function createDefaultAiService(env = process.env) {
-  const wantsDemo = env.AI_MODE === 'demo' || !env.ANTHROPIC_API_KEY;
-  return createAiService({ client: wantsDemo ? undefined : new Anthropic() });
+  const provider =
+    env.AI_PROVIDER?.trim() ||
+    (env.AI_MODE === 'demo' || !env.ANTHROPIC_API_KEY ? 'demo' : 'claude');
+  switch (provider) {
+    case 'demo':
+      return createAiService();
+    case 'claude':
+      return createAiService({ client: new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) });
+    case 'gemini':
+      if (!env.GEMINI_API_KEY) throw new Error('AI_PROVIDER=gemini requiere GEMINI_API_KEY.');
+      return createAiService({
+        gemini: new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }),
+        geminiModel: env.GEMINI_MODEL?.trim() || undefined,
+      });
+    default:
+      throw new Error('AI_PROVIDER debe ser claude, gemini o demo.');
+  }
 }

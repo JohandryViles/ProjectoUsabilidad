@@ -19,6 +19,32 @@ export function validateImage(file) {
   return '';
 }
 
+async function prepareImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw new Error('No se pudo preparar la imagen.');
+    let scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    for (const quality of [0.92, 0.82, 0.7]) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (blob && blob.size < 3_000_000) return blob;
+      scale *= 0.75;
+    }
+    throw new Error('No se pudo reducir la imagen a menos de 3 MB.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function readBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -64,11 +90,12 @@ export function AltTextPanel({ materialId, announce }) {
   }
 
   const describe = useApiAction(async () => {
+    const prepared = await prepareImage(file);
     const data = await api('/ai/alt-text', {
       method: 'POST',
       body: {
-        imageBase64: await readBase64(file),
-        mediaType: file.type,
+        imageBase64: await readBase64(prepared),
+        mediaType: prepared.type,
         context: context.trim() || undefined,
       },
     });
@@ -112,19 +139,20 @@ export function AltTextPanel({ materialId, announce }) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          choose(e.dataTransfer.files[0]);
+          if (!describe.loading) choose(e.dataTransfer.files[0]);
         }}
       >
         <ImageIcon size={28} />
         <p id={hintId}>
           Formatos: PNG, JPG, WEBP o GIF. Tamaño máximo: 5 MB. También puedes arrastrar la imagen
-          hasta aquí.
+          hasta aquí. Se enviará una copia reducida en JPEG. Para GIF se usa un solo fotograma.
         </p>
         <label className="button primary file-button">
           <Upload size={17} /> Seleccionar imagen
           <input
             className="sr-only"
             type="file"
+            disabled={describe.loading}
             accept={IMAGE_TYPES.join(',')}
             aria-describedby={[hintId, fileError ? errorId : ''].filter(Boolean).join(' ')}
             aria-invalid={fileError ? true : undefined}
@@ -141,8 +169,8 @@ export function AltTextPanel({ materialId, announce }) {
         </div>
       )}
       <TextField
-        label="Contexto para la IA (opcional)"
-        hint="Ej.: «Gráfico de la clase de Ciencias sobre el ciclo del agua»."
+        label="Contexto del curso para la IA (opcional)"
+        hint="Ej.: «Gráfico de la clase de Ciencias sobre el ciclo del agua». Usa material sin datos personales."
         multiline
         rows={2}
         value={context}

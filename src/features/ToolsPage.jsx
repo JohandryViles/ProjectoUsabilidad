@@ -11,6 +11,7 @@ import { SummaryGlossaryPanel } from './SummaryGlossaryPanel.jsx';
 
 const MODE_TEXT = {
   checking: 'Comprobando la conexión con el servidor…',
+  gemini: 'Conectado a Gemini Flash. Revisa las sugerencias antes de publicar.',
   claude: 'Conectado a la IA (Claude). Las sugerencias son reales y deben revisarse.',
   demo: 'Modo demo: el servidor responde con ejemplos sin usar IA. Sirve para probar los flujos.',
   offline: 'El servidor no está disponible. Inícialo con «npm run dev» para usar las herramientas.',
@@ -61,7 +62,7 @@ export function ToolsPage({ announce }) {
         </div>
         <TextField
           label="Texto de la clase"
-          hint="Pega el contenido o usa la transcripción. El resumen, el glosario y los pictogramas parten de este texto."
+          hint="Pega contenido del curso sin datos personales o usa una transcripción revisada. El resumen, el glosario y los pictogramas parten de este texto."
           multiline
           rows={7}
           value={text}
