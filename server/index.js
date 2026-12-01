@@ -9,7 +9,9 @@ app.listen(port, () => {
   console.log(
     ai.mode === 'claude'
       ? `Modo IA: Claude (${MODEL}).`
-      : 'Modo IA: demo (sin ANTHROPIC_API_KEY o con AI_MODE=demo). Las respuestas son de ejemplo.',
+      : ai.mode === 'gemini'
+        ? 'Modo IA: Gemini Flash.'
+        : 'Modo IA: demo. Las respuestas son de ejemplo.',
   );
   console.log(
     storage === 'supabase'

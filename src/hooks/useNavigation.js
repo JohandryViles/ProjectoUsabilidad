@@ -8,6 +8,8 @@ export const PAGE_HASH = {
   classroom: '#/clase',
   register: '#/registro',
   login: '#/ingresar',
+  ia: '#/ia',
+  accessibility: '#/accesibilidad',
 };
 
 export function pageFromHash(hash) {

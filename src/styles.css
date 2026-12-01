@@ -2903,7 +2903,8 @@ legend {
 
 /* Modo lectura (RF-19): oculta lo secundario y deja visible la salida. */
 :root[data-reading='true'] :is(.sidebar, .topbar, .mobile-nav, .hero, .comfort-bar),
-:root[data-reading='true'] :is(.keyboard-banner, .welcome-mark, .example-note, main > footer) {
+:root[data-reading='true']
+  :is(.keyboard-banner, .welcome-mark, .example-note, .footer-brand, .footer-heart) {
   display: none;
 }
 :root[data-reading='true'] .app-shell {
@@ -3451,4 +3452,18 @@ legend {
   font-size: 0.88rem;
   line-height: 1.5;
   margin: 4px 0;
+}
+
+.feature-page table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+.feature-page :is(th, td) {
+  padding: 0.55em;
+  border: 1px solid currentColor;
+  text-align: start;
+  vertical-align: top;
 }
