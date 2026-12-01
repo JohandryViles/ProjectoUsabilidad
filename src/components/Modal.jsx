@@ -42,7 +42,6 @@ export function Modal({ title, subtitle, children, onClose, drawer = false }) {
     >
       <div className="dialog-heading">
         <div>
-          <p className="eyebrow">TU ESPACIO, A TU MANERA</p>
           <h2 id={titleId}>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>

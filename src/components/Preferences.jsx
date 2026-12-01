@@ -259,7 +259,7 @@ export function Preferences({
           <Switch
             icon={BookOpen}
             label="Modo concentración"
-            description="Oculta las ilustraciones decorativas."
+            description="Oculta lo secundario: descripciones de las tarjetas, ajustes rápidos y notas."
             checked={prefs.focus}
             onChange={(v) => update('focus', v)}
           />
