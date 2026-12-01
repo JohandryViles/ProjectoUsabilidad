@@ -2335,6 +2335,19 @@ legend {
   gap: 22px;
   padding-bottom: 40px;
 }
+.tool-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tool-shortcuts .button {
+  min-height: 44px;
+  white-space: normal;
+  text-align: start;
+}
+.tool-heading [data-tool] {
+  scroll-margin-block-start: 96px;
+}
 .tool-card {
   background: var(--surface);
   border: 1px solid var(--border);

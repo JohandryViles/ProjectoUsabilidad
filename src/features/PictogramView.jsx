@@ -49,7 +49,7 @@ export function PictogramText({ text }) {
 }
 
 /** Vista previa y publicación de la versión con pictogramas (RF-13). */
-export function PictogramPanel({ sourceText, materialId, announce }) {
+export function PictogramPanel({ sourceText, materialId, announce, onEditText }) {
   const [shown, setShown] = useState('');
   const publish = useApiAction(async () => {
     await saveAdaptation(materialId, 'pictogramText', shown, 'approved');
@@ -68,6 +68,11 @@ export function PictogramPanel({ sourceText, materialId, announce }) {
         funcionan mejor con frases cortas en lectura fácil.
       </p>
       <div className="tool-actions">
+        {onEditText && (
+          <button type="button" className="button secondary" onClick={onEditText}>
+            Ir al texto de la clase
+          </button>
+        )}
         <button
           className="button primary"
           disabled={short.length < 20}

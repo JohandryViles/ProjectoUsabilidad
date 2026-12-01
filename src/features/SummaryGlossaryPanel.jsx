@@ -30,7 +30,7 @@ export function fromEditable(edit) {
 }
 
 /** RF-12 y RF-15: resumen en lenguaje claro y glosario, editables y con aprobación docente. */
-export function SummaryGlossaryPanel({ text, title, materialId, announce }) {
+export function SummaryGlossaryPanel({ text, title, materialId, announce, onEditText }) {
   const [summary, setSummary] = useState(null);
   const [glossary, setGlossary] = useState(null);
 
@@ -52,6 +52,7 @@ export function SummaryGlossaryPanel({ text, title, materialId, announce }) {
     announce('Resumen y glosario publicados para los estudiantes.');
   });
 
+  const needsText = text.trim().length < 20;
   const words = summary
     ? countWords(
         summary.sections.map((s) => `${s.heading} ${s.points}`).join(' ') + ' ' + summary.keyIdeas,
@@ -70,10 +71,16 @@ export function SummaryGlossaryPanel({ text, title, materialId, announce }) {
 
   return (
     <div className="tool-body">
+      {needsText && (
+        <p className="field-hint">Agrega al menos 20 caracteres en el texto de la clase.</p>
+      )}
       <div className="tool-actions">
+        <button type="button" className="button secondary" onClick={onEditText}>
+          Ir al texto de la clase
+        </button>
         <button
           className="button primary"
-          disabled={generateSummary.loading}
+          disabled={generateSummary.loading || needsText}
           onClick={() => generateSummary.run()}
         >
           <ScrollText size={17} />{' '}
@@ -81,7 +88,7 @@ export function SummaryGlossaryPanel({ text, title, materialId, announce }) {
         </button>
         <button
           className="button primary"
-          disabled={generateGlossary.loading}
+          disabled={generateGlossary.loading || needsText}
           onClick={() => generateGlossary.run()}
         >
           <BookA size={17} />{' '}

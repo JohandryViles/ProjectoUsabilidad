@@ -44,6 +44,7 @@ function renderTools() {
 
 describe('herramientas de IA (integrante B)', () => {
   it('exposes each tool as a named region and reports when the server is offline', async () => {
+    const user = userEvent.setup();
     renderTools();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Herramientas de IA para el aula.',
@@ -57,6 +58,15 @@ describe('herramientas de IA (integrante B)', () => {
     ]) {
       expect(screen.getByRole('region', { name })).toBeTruthy();
     }
+    const shortcuts = screen.getByRole('navigation', { name: 'Ir a una herramienta' });
+    await user.click(within(shortcuts).getByRole('button', { name: 'Resumen y glosario' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Resumen y glosario' }),
+    );
+    const summary = screen.getByRole('region', { name: 'Resumen y glosario' });
+    expect(within(summary).getByRole('button', { name: 'Sugerir resumen' }).disabled).toBe(true);
+    await user.click(within(summary).getByRole('button', { name: 'Ir al texto de la clase' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Texto de la clase'));
     expect(await screen.findByText(/El servidor no está disponible/)).toBeTruthy();
   });
 
