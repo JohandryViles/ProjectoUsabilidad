@@ -212,6 +212,152 @@ describe('Seguridad por roles', () => {
   });
 });
 
+describe('Materiales de clase', () => {
+  let ctx;
+  let base;
+  beforeAll(async () => {
+    ctx = await serve();
+    base = `http://127.0.0.1:${ctx.server.address().port}/api`;
+  });
+  afterAll(() => ctx.server.close());
+
+  const MATERIAL = {
+    title: 'El ciclo del agua',
+    subject: 'Ciencias naturales',
+    kind: 'Lectura',
+    description: 'Cómo el agua pasa de los ríos a las nubes y vuelve.',
+    body: TEXT,
+  };
+  const upload = (id, bytes, type, { token = 'token-docente', name = 'clase 1.pdf' } = {}) =>
+    fetch(`${base}/materials/${id}/file`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': type,
+        'X-File-Name': encodeURIComponent(name),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: bytes,
+    });
+
+  it('lists the four example materials to anyone, without the full text', async () => {
+    const res = await ctx.call('/materials', { token: null });
+    expect(res.status).toBe(200);
+    const ids = res.body.materials.map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(['ecosistemas', 'historias', 'geometria']));
+    const example = res.body.materials.find((m) => m.id === 'ecosistemas');
+    expect(example).toMatchObject({ isExample: true, hasText: true, file: null });
+    expect(example.body).toBeUndefined();
+    expect((await ctx.call('/materials/ecosistemas', { token: null })).body.body).toContain(
+      'ecosistema',
+    );
+  });
+
+  it('only lets teachers create materials', async () => {
+    const anonymous = await ctx.call('/materials', { method: 'POST', token: null, body: MATERIAL });
+    expect(anonymous.status).toBe(401);
+    const student = await ctx.call('/materials', {
+      method: 'POST',
+      token: 'token-estudiante',
+      body: MATERIAL,
+    });
+    expect(student.status).toBe(403);
+  });
+
+  it('validates the fields and explains each problem in Spanish', async () => {
+    const short = await ctx.call('/materials', {
+      method: 'POST',
+      body: { ...MATERIAL, title: 'A' },
+    });
+    expect(short.status).toBe(400);
+    expect(short.body.error).toMatchObject({ field: 'title' });
+    expect(short.body.error.message).toMatch(/título/);
+
+    const script = await ctx.call('/materials', {
+      method: 'POST',
+      body: { ...MATERIAL, videoUrl: 'javascript:alert(1)' },
+    });
+    expect(script.status).toBe(400);
+    expect(script.body.error.field).toBe('videoUrl');
+  });
+
+  it('creates a material that appears first in the library and can be edited', async () => {
+    const created = await ctx.call('/materials', { method: 'POST', body: MATERIAL });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ ...MATERIAL, isExample: false, file: null });
+
+    const list = await ctx.call('/materials', { token: 'token-estudiante' });
+    expect(list.body.materials[0].id).toBe(created.body.id);
+
+    const edited = await ctx.call(`/materials/${created.body.id}`, {
+      method: 'PUT',
+      body: { ...MATERIAL, title: 'El ciclo del agua, parte 1' },
+    });
+    expect(edited.body.title).toBe('El ciclo del agua, parte 1');
+    expect((await ctx.call('/materials/no-existe')).status).toBe(404);
+  });
+
+  it('stores a PDF and serves it inline with its original name', async () => {
+    const { body: material } = await ctx.call('/materials', { method: 'POST', body: MATERIAL });
+    const pdf = new TextEncoder().encode('%PDF-1.4 prueba');
+    expect(
+      (await upload(material.id, pdf, 'application/pdf', { token: 'token-estudiante' })).status,
+    ).toBe(403);
+
+    const res = await upload(material.id, pdf, 'application/pdf');
+    expect(res.status).toBe(200);
+    const saved = await res.json();
+    expect(saved.file).toMatchObject({ type: 'application/pdf', name: 'clase 1.pdf' });
+
+    const file = await fetch(`http://127.0.0.1:${ctx.server.address().port}${saved.file.url}`);
+    expect(file.headers.get('content-type')).toBe('application/pdf');
+    expect(file.headers.get('content-disposition')).toContain('inline');
+    expect(await file.text()).toBe('%PDF-1.4 prueba');
+  });
+
+  it('rejects other formats, files over 4 MB and images without a description', async () => {
+    const { body: material } = await ctx.call('/materials', { method: 'POST', body: MATERIAL });
+    const doc = await upload(material.id, 'hola', 'application/msword');
+    expect(doc.status).toBe(400);
+    expect((await doc.json()).error.message).toMatch(/PDF o una imagen/);
+
+    const big = await upload(material.id, new Uint8Array(4 * 1024 * 1024 + 10), 'application/pdf');
+    expect(big.status).toBe(413);
+    expect((await big.json()).error.message).toMatch(/4 MB/);
+
+    const image = await upload(material.id, new Uint8Array([137, 80, 78, 71]), 'image/png');
+    expect(image.status).toBe(400);
+    expect((await image.json()).error.field).toBe('fileAlt');
+
+    await ctx.call(`/materials/${material.id}`, {
+      method: 'PUT',
+      body: { ...MATERIAL, fileAlt: 'Esquema del ciclo del agua con flechas' },
+    });
+    const described = await upload(material.id, new Uint8Array([137, 80, 78, 71]), 'image/png', {
+      name: 'ciclo.png',
+    });
+    expect(described.status).toBe(200);
+    expect((await described.json()).fileAlt).toBe('Esquema del ciclo del agua con flechas');
+  });
+
+  it('deletes a material together with its file and adaptations', async () => {
+    const { body: material } = await ctx.call('/materials', { method: 'POST', body: MATERIAL });
+    await upload(material.id, new TextEncoder().encode('%PDF'), 'application/pdf');
+    await ctx.call(`/materials/${material.id}/adaptations`, {
+      method: 'PUT',
+      body: { status: 'approved', pictogramText: 'El agua sube al cielo' },
+    });
+    const student = await ctx.call(`/materials/${material.id}`, {
+      method: 'DELETE',
+      token: 'token-estudiante',
+    });
+    expect(student.status).toBe(403);
+    expect((await ctx.call(`/materials/${material.id}`, { method: 'DELETE' })).status).toBe(204);
+    expect((await ctx.call(`/materials/${material.id}`)).status).toBe(404);
+    expect((await ctx.call(`/materials/${material.id}/file`)).status).toBe(404);
+    expect((await ctx.call(`/materials/${material.id}/adaptations`)).body.published).toBeNull();
+  });
+});
+
 describe('API con Claude', () => {
   function fakeClient(response) {
     return { beta: { messages: { parse: vi.fn(async () => response) } } };

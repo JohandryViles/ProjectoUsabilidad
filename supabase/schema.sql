@@ -4,6 +4,8 @@
 -- perfiles     → datos de cada cuenta (1 fila por usuario de auth.users).
 -- transcripts  → transcripciones de clase (antes en server/data/db.json).
 -- adaptations  → borrador y versión publicada de las adaptaciones de cada material.
+-- materials    → materiales de clase que publican los docentes (y 4 de ejemplo).
+-- storage «materiales» → archivos de esos materiales (PDF e imágenes, 4 MB máx.).
 --
 -- El servidor (server/) usa la service_role key y salta RLS. El navegador usa la
 -- anon key y solo puede leer y editar su propio perfil, sin cambiar el rol.
@@ -155,13 +157,80 @@ create trigger adaptations_updated_at before update on public.adaptations
   for each row execute function public.tocar_updated_at();
 
 -- ---------------------------------------------------------------------------
--- RLS de transcripts y adaptations
+-- materials (los ids de los ejemplos coinciden con material_id de las tablas de
+-- arriba; los nuevos reciben un uuid en texto)
+-- ---------------------------------------------------------------------------
+create table if not exists public.materials (
+  id text primary key default gen_random_uuid()::text,
+  title text not null check (char_length(title) between 3 and 120),
+  subject text not null check (char_length(subject) between 2 and 80),
+  kind text not null default 'Lectura' check (kind in ('Lectura', 'Video', 'Actividad')),
+  description text not null default '',
+  body text not null default '',
+  video_url text not null default '',
+  file_path text,
+  file_type text check (file_type in ('application/pdf', 'image/png', 'image/jpeg', 'image/webp')),
+  file_name text,
+  file_alt text not null default '',
+  file_description text not null default '',
+  is_example boolean not null default false,
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists materials_created_at_idx on public.materials (created_at desc);
+
+drop trigger if exists materials_updated_at on public.materials;
+create trigger materials_updated_at before update on public.materials
+  for each row execute function public.tocar_updated_at();
+
+-- Materiales de ejemplo (mismos datos que server/lib/seed-materials.js).
+insert into public.materials (id, title, subject, kind, description, body, is_example, created_at)
+values
+  ('ecosistemas',
+   E'Un mundo de ecosistemas',
+   E'Ciencias naturales',
+   'Lectura',
+   E'Una introducción a los seres vivos y las relaciones que construyen con su entorno.',
+   E'Un ecosistema es un lugar donde viven seres vivos que se relacionan entre sí y con su entorno. El entorno incluye el agua, el suelo, la luz y la temperatura.\n\nLas plantas producen su alimento con la luz del sol. Algunos animales comen plantas y otros comen a esos animales. Esa cadena se llama cadena alimentaria.\n\nCuando una parte del ecosistema cambia, por ejemplo si se seca un río, cambian también los seres vivos que dependen de ella.',
+   true,
+   '2026-11-01T12:00:00.000Z'),
+  ('historias',
+   E'Historias que nos conectan',
+   E'Lengua y literatura',
+   'Lectura',
+   E'Un espacio para descubrir cómo las historias nos ayudan a entender otras perspectivas.',
+   E'Una historia tiene personajes, un lugar y algo que les pasa. Al leerla o escucharla nos ponemos en el lugar de otra persona.\n\nEn esta clase leemos un relato corto y conversamos sobre qué sintió cada personaje y por qué actuó así.',
+   true,
+   '2026-11-01T12:00:00.000Z'),
+  ('geometria',
+   E'La geometría a tu alrededor',
+   E'Matemáticas',
+   'Actividad',
+   E'Formas y patrones que podemos reconocer en los objetos de la vida cotidiana.',
+   E'Busca en tu casa o en el aula tres objetos con forma de círculo, tres con forma de cuadrado y tres con forma de triángulo.\n\nAnota cuántos lados y cuántas esquinas tiene cada forma. El círculo no tiene lados rectos ni esquinas.\n\nAl final, dibuja un patrón que repita dos de esas formas.',
+   true,
+   '2026-11-01T12:00:00.000Z'),
+  ('comunidad',
+   E'Construimos comunidad',
+   E'Estudios sociales',
+   'Lectura',
+   E'Ideas para reconocer nuestras diferencias y construir espacios donde todas las personas participen.',
+   E'Una comunidad es un grupo de personas que comparten un lugar o un objetivo, como el barrio, la escuela o un equipo.\n\nEn una comunidad cada persona aporta algo distinto. Para que todas participen hay que escuchar, turnarse para hablar y adaptar las actividades cuando alguien lo necesita.',
+   true,
+   '2026-11-01T12:00:00.000Z')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- RLS de transcripts, adaptations y materials
 -- ---------------------------------------------------------------------------
 -- El acceso normal pasa por la API (service_role). Desde el navegador solo los
 -- docentes pueden leer y escribir directamente; el resto no ve nada (los
 -- estudiantes reciben la versión publicada a través de la API).
 alter table public.transcripts enable row level security;
 alter table public.adaptations enable row level security;
+alter table public.materials enable row level security;
 
 create or replace function public.es_docente()
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -183,3 +252,28 @@ create policy "adaptations: docentes" on public.adaptations
   for all to authenticated
   using ((select public.es_docente()))
   with check ((select public.es_docente()));
+
+drop policy if exists "materials: docentes" on public.materials;
+create policy "materials: docentes" on public.materials
+  for all to authenticated
+  using ((select public.es_docente()))
+  with check ((select public.es_docente()));
+
+-- ---------------------------------------------------------------------------
+-- Storage: bucket público «materiales»
+-- ---------------------------------------------------------------------------
+-- La API sube y borra con la service_role key. El bucket es público para que el
+-- navegador muestre el PDF o la imagen sin pasar por la función de Vercel; las rutas
+-- llevan un uuid. Guarda solo contenido del curso, sin datos personales.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'materiales',
+  'materiales',
+  true,
+  4194304,
+  array['application/pdf', 'image/png', 'image/jpeg', 'image/webp']
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;

@@ -4,6 +4,10 @@ import {
   adaptationsInput,
   altTextInput,
   firstIssue,
+  MATERIAL_FILE_TYPES,
+  MATERIAL_ID,
+  materialInput,
+  MAX_MATERIAL_BYTES,
   summaryInput,
   textInput,
   transcriptInput,
@@ -177,6 +181,118 @@ export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
     );
   }
 
+  // --- Materiales de clase -----------------------------------------------------
+  // Leer es abierto, como las transcripciones y las adaptaciones publicadas: es
+  // contenido del curso. Crear, editar, subir archivos y borrar es solo docente.
+  const findMaterial = async (req, res) => {
+    const material = MATERIAL_ID.test(req.params.id)
+      ? await store.getMaterial(req.params.id)
+      : null;
+    if (!material) sendError(res, 404, 'not_found', 'No encontramos ese material.');
+    return material;
+  };
+  const imageWithoutAlt = (res, type, alt) => {
+    if (!type?.startsWith('image/') || alt?.trim()) return false;
+    sendError(
+      res,
+      400,
+      'invalid_input',
+      'Escribe una descripción breve de la imagen para quien no puede verla.',
+      'fileAlt',
+    );
+    return true;
+  };
+
+  app.get(
+    '/api/materials',
+    asyncRoute(async (_req, res) => res.json({ materials: await store.listMaterials() })),
+  );
+  app.post(
+    '/api/materials',
+    requireTeacher,
+    asyncRoute(async (req, res) => {
+      const input = validate(materialInput, req.body, res);
+      if (input)
+        res.status(201).json(await store.createMaterial(input, { createdBy: req.user.id }));
+    }),
+  );
+  app.get(
+    '/api/materials/:id',
+    asyncRoute(async (req, res) => {
+      const material = await findMaterial(req, res);
+      if (material) res.json(material);
+    }),
+  );
+  app.put(
+    '/api/materials/:id',
+    requireTeacher,
+    asyncRoute(async (req, res) => {
+      const material = await findMaterial(req, res);
+      if (!material) return;
+      const input = validate(materialInput, req.body, res);
+      if (!input || imageWithoutAlt(res, material.file?.type, input.fileAlt)) return;
+      res.json(await store.updateMaterial(material.id, input));
+    }),
+  );
+  app.delete(
+    '/api/materials/:id',
+    requireTeacher,
+    asyncRoute(async (req, res) => {
+      const material = await findMaterial(req, res);
+      if (!material) return;
+      await store.deleteMaterial(material.id);
+      res.status(204).end();
+    }),
+  );
+  app.get(
+    '/api/materials/:id/file',
+    asyncRoute(async (req, res) => {
+      const file = MATERIAL_ID.test(req.params.id)
+        ? await store.readMaterialFile(req.params.id)
+        : null;
+      if (!file) return sendError(res, 404, 'not_found', 'Este material no tiene archivo.');
+      res.type(file.type);
+      res.set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+      res.set('Cache-Control', 'private, max-age=3600');
+      res.send(file.buffer);
+    }),
+  );
+  // El archivo viaja en bruto (no en base64) para aprovechar el límite de 4,5 MB del
+  // cuerpo en Vercel. El nombre original llega codificado en X-File-Name.
+  app.put(
+    '/api/materials/:id/file',
+    requireTeacher,
+    express.raw({ type: () => true, limit: MAX_MATERIAL_BYTES }),
+    asyncRoute(async (req, res) => {
+      const material = await findMaterial(req, res);
+      if (!material) return;
+      const type = (req.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+      if (!MATERIAL_FILE_TYPES.includes(type) || !Buffer.isBuffer(req.body)) {
+        return sendError(
+          res,
+          400,
+          'invalid_input',
+          'Formato no admitido. Sube un PDF o una imagen PNG, JPG o WEBP.',
+          'file',
+        );
+      }
+      if (!req.body.length) {
+        return sendError(res, 400, 'invalid_input', 'El archivo está vacío.', 'file');
+      }
+      if (imageWithoutAlt(res, type, material.fileAlt)) return;
+      let name = 'archivo';
+      try {
+        name =
+          decodeURIComponent(req.get('x-file-name') ?? '')
+            .trim()
+            .slice(0, 200) || name;
+      } catch {
+        // Un nombre mal codificado no impide guardar el archivo.
+      }
+      res.json(await store.saveMaterialFile(material.id, { buffer: req.body, type, name }));
+    }),
+  );
+
   // --- Adaptaciones por material (borrador del docente / versión publicada) ---
   app.get(
     '/api/materials/:id/adaptations',
@@ -212,7 +328,15 @@ export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
   app.use((error, _req, res, _next) => {
     if (error instanceof AiError) return sendError(res, error.status, error.code, error.message);
     if (error.type === 'entity.too.large') {
-      return sendError(res, 413, 'too_large', 'El archivo es demasiado grande. El límite es 5 MB.');
+      // El JSON admite 8 MB por las imágenes en base64 (5 MB de imagen); los archivos
+      // de material, 4 MB.
+      const mb = error.limit === MAX_MATERIAL_BYTES ? 4 : 5;
+      return sendError(
+        res,
+        413,
+        'too_large',
+        `El archivo es demasiado grande. El límite es ${mb} MB.`,
+      );
     }
     if (error.type === 'entity.parse.failed') {
       return sendError(res, 400, 'invalid_json', 'La solicitud no tiene un formato válido.');

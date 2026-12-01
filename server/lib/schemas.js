@@ -55,6 +55,48 @@ export const transcriptInput = z.object({
   status: z.enum(['draft', 'approved']).optional(),
 });
 
+// --- Materiales de clase ---------------------------------------------------
+
+export const MATERIAL_KINDS = ['Lectura', 'Video', 'Actividad'];
+export const MATERIAL_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+export const MAX_MATERIAL_BYTES = 4 * 1024 * 1024;
+export const MATERIAL_ID = /^[a-z0-9-]{1,64}$/i;
+
+function isWebUrl(value) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+const optionalText = (max, message) => z.string().trim().max(max, message).optional().default('');
+
+export const materialInput = z.object({
+  title: z
+    .string({ error: 'Escribe el título del material.' })
+    .trim()
+    .min(3, 'El título necesita al menos 3 caracteres.')
+    .max(120, 'El título admite hasta 120 caracteres.'),
+  subject: z
+    .string({ error: 'Escribe la asignatura.' })
+    .trim()
+    .min(2, 'Escribe la asignatura (al menos 2 caracteres).')
+    .max(80, 'La asignatura admite hasta 80 caracteres.'),
+  kind: z.enum(MATERIAL_KINDS, { error: 'Elige si es una lectura, un video o una actividad.' }),
+  description: optionalText(400, 'La descripción admite hasta 400 caracteres.'),
+  body: optionalText(
+    MAX_TEXT,
+    `El texto supera ${MAX_TEXT} caracteres. Divídelo en dos materiales.`,
+  ),
+  videoUrl: optionalText(500, 'El enlace es demasiado largo.').refine(
+    (value) => value === '' || isWebUrl(value),
+    'Pega un enlace que empiece por http:// o https://.',
+  ),
+  fileAlt: optionalText(300, 'La descripción breve admite hasta 300 caracteres.'),
+  fileDescription: optionalText(2000, 'La descripción detallada admite hasta 2000 caracteres.'),
+});
+
 export const adaptationsInput = z.object({
   status: z.enum(['draft', 'approved']),
   summary: z.unknown().optional(),
