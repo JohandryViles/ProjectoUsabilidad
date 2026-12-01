@@ -146,6 +146,30 @@ describe('formulario de registro (Registro.jsx)', () => {
     expect(savedUser.password).toBeUndefined();
   });
 
+  it('registra una cuenta profesional con rol docente y muestra Herramientas IA', async () => {
+    const user = userEvent.setup();
+    renderApp('#/registro');
+    await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Docente de prueba');
+    await user.type(screen.getByLabelText(/Correo electrónico/i), 'docente.nuevo@test.com');
+    await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), 'password123');
+    await user.click(screen.getByRole('radio', { name: /Profesional \/ docente/i }));
+    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
+    expect(screen.getByText(/Configuración de la cuenta docente/i)).toBeTruthy();
+    expect(screen.queryByText(/Información de accesibilidad/i)).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Consiento el tratamiento/i })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Crear mi cuenta/i }));
+
+    await waitFor(() => expect(window.location.hash).toBe('#/inicio'));
+    const [savedUser] = JSON.parse(localStorage.getItem('incluaula.simulated_users'));
+    expect(savedUser.tipo_usuario).toBe('profesional');
+    expect(savedUser.rol).toBe('docente');
+    expect(
+      within(screen.getByRole('navigation', { name: 'Navegación principal' })).getByRole('link', {
+        name: 'Herramientas IA',
+      }),
+    ).toBeTruthy();
+  });
+
   it('el botón mostrar contraseña alterna el tipo del campo', async () => {
     const user = userEvent.setup();
     renderApp('#/registro');
