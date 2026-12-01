@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
+import { IconButton } from '../components/IconButton.jsx';
 import { Switch } from '../components/Switch.jsx';
-import { BookOpen, Shapes } from '../components/icons.jsx';
+import { BookOpen, Shapes, X } from '../components/icons.jsx';
 import { PictogramText } from './PictogramView.jsx';
 
 /**
  * Reemplaza menciones exactas de términos del glosario en un texto por botones
  * interactivos que abren el popover emergente accesible (RF-16, WCAG 1.4.13).
  */
-function renderWithGlossaryButtons(text, glossary, onSelectTerm, activeTerm) {
+export function renderWithGlossaryButtons(text, glossary, onSelectTerm, activeTerm) {
   if (!text || !glossary || !glossary.length) return text;
 
   // Ordenar términos por longitud descendente para evitar solapamientos
@@ -56,21 +57,22 @@ function renderWithGlossaryButtons(text, glossary, onSelectTerm, activeTerm) {
 }
 
 /**
- * Vista de estudiante: muestra solo las adaptaciones aprobadas por el docente
- * (RF-03, RF-15, RF-16, RF-17). Si no hay servidor o nada aprobado, no muestra nada.
+ * Estado del popover del glosario (RF-16). Devuelve `render(text)`, que marca los
+ * términos de un texto, y `popover`, el elemento que hay que pintar una sola vez.
+ * Escape lo cierra y el foco vuelve al término que lo abrió.
  */
-export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
-  const [published, setPublished] = useState(null);
-  const [loadState, setLoadState] = useState('loading');
-  const [loadError, setLoadError] = useState('');
-  const [showPictograms, setShowPictograms] = useState(defaultPictograms);
-
-  // RF-16: Término activo para el popover emergente y referencia para foco
+export function useGlossaryTerms(glossary) {
   const [activeTerm, setActiveTerm] = useState(null);
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
 
-  function handleSelectTerm(termObj, buttonElement) {
+  const close = useCallback(() => {
+    setActiveTerm(null);
+    triggerRef.current?.focus();
+    triggerRef.current = null;
+  }, []);
+
+  function select(termObj, buttonElement) {
     if (activeTerm?.term === termObj.term) {
       setActiveTerm(null);
       triggerRef.current = null;
@@ -80,113 +82,128 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
     }
   }
 
-  function handleClosePopover() {
-    setActiveTerm(null);
-    triggerRef.current?.focus();
-    triggerRef.current = null;
-  }
-
   useEffect(() => {
-    if (!activeTerm) return;
+    if (!activeTerm) return undefined;
     popoverRef.current?.focus();
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        handleClosePopover();
+        close();
       }
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [activeTerm]);
+  }, [activeTerm, close]);
+
+  const popover = activeTerm && (
+    <div
+      role="dialog"
+      aria-label={`Definición de ${activeTerm.term}`}
+      className="glossary-floating-popover"
+      ref={popoverRef}
+      tabIndex={-1}
+    >
+      <div className="glossary-popover-header">
+        <div>
+          <span className="popover-label">
+            <BookOpen size={16} /> Término del glosario
+          </span>
+          <h4>{activeTerm.term}</h4>
+        </div>
+        <IconButton label="Cerrar definición (Escape)" onClick={close}>
+          <X size={18} />
+        </IconButton>
+      </div>
+      <div className="glossary-popover-body">
+        <p>{activeTerm.definition}</p>
+        {activeTerm.example && (
+          <p className="glossary-example">
+            <strong>Ejemplo:</strong> {activeTerm.example}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  return {
+    render: (text) => renderWithGlossaryButtons(text, glossary, select, activeTerm),
+    popover,
+  };
+}
+
+/**
+ * Carga las adaptaciones de un material. Con sesión de docente la respuesta trae
+ * también el borrador (`data.draft`); al resto solo le llega `data.published`.
+ */
+export function useAdaptations(materialId) {
+  const [result, setResult] = useState({ id: null, state: 'loading', data: null, error: '' });
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setPublished(null);
-    setLoadState('loading');
-    setLoadError('');
     api(`/materials/${encodeURIComponent(materialId)}/adaptations`, { timeoutMs: 8000 })
-      .then((data) => {
-        if (!active) return;
-        setPublished(data.published);
-        setLoadState('ready');
-      })
-      .catch((error) => {
-        if (!active) return;
-        setPublished(null);
-        setLoadError(error.message);
-        setLoadState('error');
-      });
+      .then((data) => active && setResult({ id: materialId, state: 'ready', data, error: '' }))
+      .catch(
+        (error) =>
+          active && setResult({ id: materialId, state: 'error', data: null, error: error.message }),
+      );
     return () => {
       active = false;
     };
-  }, [materialId]);
+  }, [materialId, version]);
+
+  const current = result.id === materialId ? result : { state: 'loading', data: null, error: '' };
+  return { ...current, reload: () => setVersion((v) => v + 1) };
+}
+
+/**
+ * Vista de estudiante: muestra solo las adaptaciones aprobadas por el docente
+ * (RF-03, RF-15, RF-16, RF-17). `terms` permite compartir el popover del glosario
+ * con el resto de la página.
+ */
+export function AdaptationsView({ published, defaultPictograms = false, terms, headingLevel = 3 }) {
+  const [showPictograms, setShowPictograms] = useState(defaultPictograms);
+  const own = useGlossaryTerms(published?.glossary);
+  const glossaryTerms = terms ?? own;
+  const H = `h${headingLevel}`;
+  const Sub = `h${headingLevel + 1}`;
 
   if (!published) {
-    if (loadState === 'loading') return <p role="status">Cargando los apoyos de clase…</p>;
-    if (loadState === 'error') return <p role="alert">{loadError}</p>;
     return <p role="status">Todavía no hay apoyos aprobados para esta clase.</p>;
   }
   const { summary, glossary, plain, altTexts, pictogramText } = published;
+  const hasSummary = summary?.sections?.length > 0 || summary?.keyIdeas?.length > 0;
+  const hasAny =
+    hasSummary ||
+    glossary?.length > 0 ||
+    plain?.simplified ||
+    pictogramText ||
+    altTexts?.length > 0;
+  if (!hasAny) return <p role="status">Todavía no hay apoyos aprobados para esta clase.</p>;
 
   return (
     <div className="adaptations">
-      {/* RF-16: Popover emergente accesible */}
-      {activeTerm && (
-        <div
-          role="dialog"
-          aria-label={`Definición de ${activeTerm.term}`}
-          className="glossary-floating-popover"
-          ref={popoverRef}
-          tabIndex={-1}
-        >
-          <div className="glossary-popover-header">
-            <span className="popover-label">
-              <BookOpen size={16} /> Término del glosario
-            </span>
-            <h4>{activeTerm.term}</h4>
-            <button
-              type="button"
-              className="popover-close-btn"
-              onClick={handleClosePopover}
-              aria-label="Cerrar definición (Escape)"
-            >
-              ✕
-            </button>
-          </div>
-          <div className="glossary-popover-body">
-            <p>{activeTerm.definition}</p>
-            {activeTerm.example && (
-              <p className="glossary-example">
-                <strong>Ejemplo:</strong> {activeTerm.example}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {!terms && glossaryTerms.popover}
 
-      {summary?.sections?.length > 0 && (
+      {hasSummary && (
         <section aria-labelledby="adapt-summary">
-          <h3 id="adapt-summary">Resumen en lenguaje claro</h3>
+          <H id="adapt-summary">Resumen en lenguaje claro</H>
           {summary.keyIdeas?.length > 0 && (
             <div className="key-ideas">
-              <h4>Ideas principales</h4>
+              <Sub>Ideas principales</Sub>
               <ul>
                 {summary.keyIdeas.map((idea) => (
-                  <li key={idea}>
-                    {renderWithGlossaryButtons(idea, glossary, handleSelectTerm, activeTerm)}
-                  </li>
+                  <li key={idea}>{glossaryTerms.render(idea)}</li>
                 ))}
               </ul>
             </div>
           )}
-          {summary.sections.map((s) => (
+          {(summary.sections ?? []).map((s) => (
             <div key={s.heading}>
-              <h4>{s.heading}</h4>
+              <Sub>{s.heading}</Sub>
               <ul>
                 {s.points.map((p) => (
-                  <li key={p}>
-                    {renderWithGlossaryButtons(p, glossary, handleSelectTerm, activeTerm)}
-                  </li>
+                  <li key={p}>{glossaryTerms.render(p)}</li>
                 ))}
               </ul>
             </div>
@@ -195,7 +212,7 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
       )}
       {glossary?.length > 0 && (
         <section aria-labelledby="adapt-glossary">
-          <h3 id="adapt-glossary">Glosario</h3>
+          <H id="adapt-glossary">Glosario</H>
           <ul className="glossary">
             {glossary.map((t) => (
               <li key={t.term}>
@@ -213,19 +230,17 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
       )}
       {plain?.simplified && (
         <section aria-labelledby="adapt-plain">
-          <h3 id="adapt-plain">Lectura fácil</h3>
-          <p className="plain-text">
-            {renderWithGlossaryButtons(plain.simplified, glossary, handleSelectTerm, activeTerm)}
-          </p>
+          <H id="adapt-plain">Lectura fácil</H>
+          <p className="plain-text">{glossaryTerms.render(plain.simplified)}</p>
           <details>
             <summary>Ver el texto original</summary>
-            <p>{plain.original}</p>
+            <p className="plain-text">{plain.original}</p>
           </details>
         </section>
       )}
       {pictogramText && (
         <section aria-labelledby="adapt-pictos">
-          <h3 id="adapt-pictos">Apoyo con pictogramas</h3>
+          <H id="adapt-pictos">Apoyo con pictogramas</H>
           <Switch
             icon={Shapes}
             label="Mostrar pictogramas"
@@ -238,10 +253,10 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
       )}
       {altTexts?.length > 0 && (
         <section aria-labelledby="adapt-images">
-          <h3 id="adapt-images">Descripción de imágenes</h3>
+          <H id="adapt-images">Descripción de imágenes</H>
           {altTexts.map((a) => (
             <div className="image-description" key={a.name}>
-              <h4>{a.short}</h4>
+              <Sub>{a.short}</Sub>
               <p>{a.long}</p>
               {a.dataPoints?.length > 0 && (
                 <ul>
@@ -255,5 +270,19 @@ export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Carga y muestra los apoyos publicados de un material. */
+export function MaterialAdaptations({ materialId, defaultPictograms = false }) {
+  const { state, data, error } = useAdaptations(materialId);
+  if (state === 'loading') return <p role="status">Cargando los apoyos de clase…</p>;
+  if (state === 'error') return <p role="alert">{error}</p>;
+  return (
+    <AdaptationsView
+      key={materialId}
+      published={data?.published}
+      defaultPictograms={defaultPictograms}
+    />
   );
 }

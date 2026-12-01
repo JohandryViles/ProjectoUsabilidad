@@ -146,7 +146,7 @@ describe('formulario de registro (Registro.jsx)', () => {
     expect(savedUser.password).toBeUndefined();
   });
 
-  it('registra una cuenta profesional con rol docente y muestra Herramientas IA', async () => {
+  it('registra una cuenta profesional con rol docente y muestra Preparar material', async () => {
     const user = userEvent.setup();
     renderApp('#/registro');
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Docente de prueba');
@@ -165,7 +165,7 @@ describe('formulario de registro (Registro.jsx)', () => {
     expect(savedUser.rol).toBe('docente');
     expect(
       within(screen.getByRole('navigation', { name: 'Navegación principal' })).getByRole('link', {
-        name: 'Herramientas IA',
+        name: 'Preparar material',
       }),
     ).toBeTruthy();
   });
@@ -183,16 +183,16 @@ describe('formulario de registro (Registro.jsx)', () => {
 });
 
 // ─────────────────────────────────────────────
-// 3. Estudiante NO ve "Herramientas IA" en el nav
+// 3. Estudiante NO ve "Preparar material" en el nav
 // ─────────────────────────────────────────────
 describe('control de acceso por rol', () => {
-  it('sin sesión no muestra "Herramientas IA" en la navegación', () => {
+  it('sin sesión no muestra "Preparar material" en la navegación', () => {
     renderApp('#/inicio');
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(within(nav).queryByRole('link', { name: 'Herramientas IA' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Preparar material' })).toBeNull();
   });
 
-  it('con sesión de estudiante no muestra "Herramientas IA" en el nav', () => {
+  it('con sesión de estudiante no muestra "Preparar material" en el nav', () => {
     localStorage.setItem(
       'incluaula.auth_session',
       JSON.stringify({
@@ -211,10 +211,10 @@ describe('control de acceso por rol', () => {
     );
     renderApp('#/inicio');
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(within(nav).queryByRole('link', { name: 'Herramientas IA' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Preparar material' })).toBeNull();
   });
 
-  it('con sesión de docente SÍ muestra "Herramientas IA" en el nav', () => {
+  it('con sesión de docente SÍ muestra "Preparar material" en el nav', () => {
     localStorage.setItem(
       'incluaula.auth_session',
       JSON.stringify({
@@ -233,7 +233,7 @@ describe('control de acceso por rol', () => {
     );
     renderApp('#/inicio');
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(within(nav).getByRole('link', { name: 'Herramientas IA' })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'Preparar material' })).toBeTruthy();
   });
   it('una sesión limita navegación a inicio, registro e ingreso', async () => {
     localStorage.clear();
@@ -248,14 +248,14 @@ describe('control de acceso por rol', () => {
     expect(screen.getByRole('button', { name: /Crear cuenta/ })).toBeTruthy();
   });
 
-  it('un estudiante no abre Herramientas IA escribiendo la ruta directamente', async () => {
+  it('un estudiante no abre Preparar material escribiendo la ruta directamente', async () => {
     localStorage.setItem(
       'incluaula.auth_session',
       JSON.stringify({ user: { id: 'student-route', nombre: 'Estudiante', rol: 'estudiante' } }),
     );
     renderApp('#/herramientas');
     await waitFor(() => expect(window.location.hash).toBe('#/inicio'));
-    expect(screen.queryByText(/Genera subtítulos, resúmenes/)).toBeNull();
+    expect(screen.queryByText(/pide a la IA sus apoyos/)).toBeNull();
   });
   it('inicia el perfil docente de demostración y abre sus herramientas', async () => {
     const user = userEvent.setup();
@@ -264,7 +264,7 @@ describe('control de acceso por rol', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/herramientas'));
     expect(
       within(screen.getByRole('navigation', { name: 'Navegación principal' })).getByRole('link', {
-        name: 'Herramientas IA',
+        name: 'Preparar material',
       }),
     ).toBeTruthy();
   });

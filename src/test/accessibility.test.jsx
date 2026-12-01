@@ -122,6 +122,16 @@ describe('axe accessibility audit', () => {
     await expectNoAxeViolations();
   });
 
+  it('checks the material page in teacher and student views', async () => {
+    const user = userEvent.setup();
+    renderApp('#/material/ecosistemas', 'docente');
+    await screen.findByRole('heading', { level: 1, name: 'Un mundo de ecosistemas' });
+    await screen.findAllByRole('alert');
+    await expectNoAxeViolations();
+    await user.click(screen.getByRole('button', { name: 'Vista estudiante' }));
+    await expectNoAxeViolations();
+  });
+
   it('checks the teacher tools and accessibility preferences dialog', async () => {
     const user = userEvent.setup();
     renderApp('#/herramientas', 'docente');

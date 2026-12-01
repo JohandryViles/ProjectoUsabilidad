@@ -1,30 +1,27 @@
 import { InfoIA } from './features/InfoIA.jsx';
 import { Declaracion } from './features/Declaracion.jsx';
-import { HomeIntro } from './components/HomeIntro.jsx';
+import { HomeIntro, KeyboardNote } from './components/HomeIntro.jsx';
 import { Sidebar, Topbar, MobileNav } from './components/Layout.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, MotionConfig, useReducedMotion } from 'framer-motion';
 import {
   Accessibility,
   ArrowRight,
-  BookOpen,
   Bookmark,
   Check,
-  FileText,
+  FilePlus2,
   Home,
-  Heart,
-  Keyboard,
+  Library,
   LogIn,
   LogOut,
+  Presentation,
   Search,
   SlidersHorizontal,
-  Sparkles,
   UserPlus,
-  Wand2,
 } from './components/icons.jsx';
 import { ToolsPage } from './features/ToolsPage.jsx';
 import { ClassroomPage } from './features/ClassroomPage.jsx';
-import { MaterialAdaptations } from './features/MaterialAdaptations.jsx';
+import { MaterialPage } from './features/MaterialPage.jsx';
 import { ReadAloud, speechSupported } from './components/ReadAloud.jsx';
 import { ReadingGuide } from './components/ReadingGuide.jsx';
 import { Modal } from './components/Modal.jsx';
@@ -32,51 +29,60 @@ import { Preferences } from './components/Preferences.jsx';
 import { MaterialCard } from './components/MaterialCard.jsx';
 import { Registro } from './features/auth/Registro.jsx';
 import { IniciarSesion } from './features/auth/IniciarSesion.jsx';
-import { materials } from './data/materials.js';
 import { DEFAULTS, readSaved, initialPrefs, preferenciasPorPerfil } from './preferences.js';
-import { PAGE_HASH, useNavigation } from './hooks/useNavigation.js';
+import { PAGE_HASH, routeFromHash, useNavigation } from './hooks/useNavigation.js';
+import { useMaterials } from './hooks/useMaterials.js';
 import { supabase } from './api/supabase.js';
 
 const PAGE_COPY = {
   ia: { title: 'Cómo usamos la IA' },
   accessibility: { title: 'Declaración de accesibilidad' },
   home: {
-    title: 'Tu forma de aprender importa.',
-    intro: 'Explora, descubre y aprende a tu ritmo. Este espacio se adapta a ti.',
+    title: 'Materiales de clase que se adaptan a cada estudiante',
+    intro:
+      'Los docentes publican sus materiales y, con ayuda de la IA, preparan apoyos que revisan antes de que los veas.',
   },
   library: {
-    title: 'Un mundo por descubrir.',
-    intro: 'Explora la biblioteca de ejemplo y encuentra lo que te interesa.',
+    title: 'Biblioteca',
+    intro: 'Los materiales que han publicado tus docentes. Busca por título o asignatura.',
   },
   saved: {
-    title: 'Tus próximos descubrimientos.',
-    intro: 'Reúne en un solo lugar los materiales que te interesan.',
+    title: 'Guardados',
+    intro: 'Los materiales que marcaste para volver a ellos.',
   },
   tools: {
-    title: 'Herramientas de IA para el aula.',
-    intro: 'Genera subtítulos, resúmenes y apoyos visuales, revísalos y publícalos.',
+    title: 'Preparar material',
+    intro: 'Sube un material, pide a la IA sus apoyos y publícalos cuando los hayas revisado.',
   },
   classroom: {
-    title: 'La clase, a tu manera.',
-    intro: 'Consulta la transcripción y los apoyos que el docente ya revisó.',
+    title: 'Clase',
+    intro: 'El material, la transcripción aprobada y los apoyos de cada clase.',
   },
   register: {
-    title: 'Crear tu cuenta en IncluAula.',
-    intro: 'Personaliza tu experiencia de aprendizaje según tus necesidades de accesibilidad.',
+    title: 'Crear una cuenta',
+    intro: 'Tus ajustes de accesibilidad se guardan en tu perfil.',
   },
   login: {
-    title: 'Iniciar sesión.',
-    intro: 'Accede con tu cuenta para cargar tu perfil y tus ajustes de accesibilidad.',
+    title: 'Iniciar sesión',
+    intro: 'Entra para cargar tu perfil y tus ajustes de accesibilidad.',
   },
 };
 const SIGNED_OUT_PAGES = ['home', 'register', 'login'];
 const PUBLIC_PAGES = [...SIGNED_OUT_PAGES, 'ia', 'accessibility'];
+const LIST_PAGES = ['home', 'library', 'saved', 'classroom', 'tools'];
+
+const firstName = (name) => (name || '').trim().split(/\s+/)[0] || '';
+const normalize = (text) =>
+  text
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
 export default function App() {
   const [prefs, setPrefs] = useState(initialPrefs);
   const [saved, setSaved] = useState(() => {
     const value = readSaved('incluaula.saved.v1', []);
-    return Array.isArray(value) ? value.filter((id) => materials.some((m) => m.id === id)) : [];
+    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
   });
   const [user, setUser] = useState(() => {
     if (supabase) return null;
@@ -85,7 +91,15 @@ export default function App() {
   });
   const [authReady, setAuthReady] = useState(!supabase);
   const mainRef = useRef(null);
-  const { page: routePage, navigate } = useNavigation(mainRef);
+  const { page: routePage, param: routeParam, view: routeView, navigate } = useNavigation(mainRef);
+  const {
+    materials,
+    status: materialsStatus,
+    reload: reloadMaterials,
+    upsert: upsertMaterial,
+    remove: removeMaterial,
+  } = useMaterials();
+  const isTeacher = user?.rol === 'docente';
   const page = !authReady
     ? 'home'
     : !user && !PUBLIC_PAGES.includes(routePage)
@@ -96,7 +110,6 @@ export default function App() {
           ? 'home'
           : routePage;
   const [modal, setModal] = useState(null);
-  const [selected, setSelected] = useState(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todos');
   const [notice, setNotice] = useState('');
@@ -206,9 +219,7 @@ export default function App() {
 
   useEffect(() => {
     if (!authReady) return;
-    const requestedPage =
-      Object.keys(PAGE_HASH).find((route) => PAGE_HASH[route] === window.location.hash) ||
-      routePage;
+    const requestedPage = routeFromHash(window.location.hash).page || routePage;
     const requiresRedirect = !user
       ? !PUBLIC_PAGES.includes(requestedPage)
       : SIGNED_OUT_PAGES.includes(requestedPage) ||
@@ -319,6 +330,13 @@ export default function App() {
     setFilter('Todos');
   }, [page]);
 
+  // La biblioteca se vuelve a pedir al entrar en cada vista que la usa, para ver
+  // al momento lo que otro docente acaba de publicar.
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (signedIn && LIST_PAGES.includes(page)) reloadMaterials();
+  }, [page, signedIn, reloadMaterials]);
+
   function toggleSave(id) {
     const exists = saved.includes(id);
     setSaved((p) => (exists ? p.filter((x) => x !== id) : [...p, id]));
@@ -329,33 +347,31 @@ export default function App() {
     (m) =>
       (page !== 'saved' || saved.includes(m.id)) &&
       (filter === 'Todos' || m.kind === filter) &&
-      `${m.title} ${m.subject}`
-        .toLocaleLowerCase('es')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .includes(
-          query
-            .toLocaleLowerCase('es')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, ''),
-        ),
+      normalize(`${m.title} ${m.subject}`).includes(normalize(query)),
   );
+  const listed = page === 'home' ? materials.slice(0, 4) : visible;
+  const showList = ['library', 'saved'].includes(page) || (page === 'home' && user);
 
-  const openDetails = (m) => {
-    setSelected(m);
-    setModal('material');
-  };
+  const heading =
+    page === 'home' && user
+      ? {
+          title: `Hola, ${firstName(user.nombre)}`.trim().replace(/,$/, ''),
+          intro: isTeacher
+            ? 'Sube un material o prepara los apoyos de uno que ya publicaste.'
+            : 'Estos son los materiales más recientes de tus clases.',
+        }
+      : PAGE_COPY[page];
 
   const nav = [
-    { id: 'home', label: 'Mi inicio', icon: Home },
+    { id: 'home', label: 'Inicio', icon: Home },
     ...(user
       ? [
-          { id: 'library', label: 'Biblioteca', icon: BookOpen },
+          { id: 'library', label: 'Biblioteca', icon: Library },
+          { id: 'classroom', label: 'Clase', icon: Presentation },
           { id: 'saved', label: 'Guardados', icon: Bookmark },
         ]
       : []),
-    ...(user?.rol === 'docente' ? [{ id: 'tools', label: 'Herramientas IA', icon: Wand2 }] : []),
-    ...(user ? [{ id: 'classroom', label: 'Vista de clase', icon: BookOpen }] : []),
+    ...(isTeacher ? [{ id: 'tools', label: 'Preparar material', icon: FilePlus2 }] : []),
     ...(!user
       ? [
           { id: 'register', label: 'Registro', icon: UserPlus },
@@ -382,23 +398,24 @@ export default function App() {
           </button>
         </div>
       )}
-      <Sidebar nav={nav} page={page} saved={saved} setModal={setModal} user={user} />
+      <Sidebar nav={nav} page={page} saved={saved} setModal={setModal} />
       <div className="app-shell">
-        <Topbar nav={nav} page={page} setModal={setModal} user={user} onLogout={handleLogout} />
+        <Topbar setModal={setModal} user={user} onLogout={handleLogout} />
         <MobileNav nav={nav} page={page} setModal={setModal} />
         <main id="main" tabIndex={-1} ref={mainRef}>
-          <div className="page-heading">
-            <div>
-              <p className="eyebrow">
-                <span className="small-dot" /> UN ESPACIO PARA TODAS LAS PERSONAS
-              </p>
-              <h1>{PAGE_COPY[page]?.title || 'IncluAula IA'}</h1>
-              {PAGE_COPY[page]?.intro && <p>{PAGE_COPY[page].intro}</p>}
+          {page !== 'material' && heading && (
+            <div className="page-heading">
+              <div>
+                <h1>{heading.title}</h1>
+                {heading.intro && <p>{heading.intro}</p>}
+              </div>
+              {page === 'library' && isTeacher && (
+                <a className="button primary" href={PAGE_HASH.tools}>
+                  <FilePlus2 size={18} /> Subir material
+                </a>
+              )}
             </div>
-            <span className="welcome-mark" aria-hidden="true">
-              <Sparkles size={24} />
-            </span>
-          </div>
+          )}
           {page === 'register' && (
             <Registro onAuthSuccess={handleAuthSuccess} navigate={navigate} announce={setNotice} />
           )}
@@ -412,59 +429,57 @@ export default function App() {
           {page === 'home' && (
             <HomeIntro
               prefs={prefs}
-              reduced={reduced}
               navigate={navigate}
               update={update}
               setModal={setModal}
-              isAuthenticated={Boolean(user)}
+              user={user}
             />
           )}
-          {page === 'tools' &&
-            (user && user.rol !== 'docente' ? (
-              <div className="auth-cta-panel">
-                <h3>Herramientas de IA para docentes</h3>
-                <p>
-                  Inicia sesión con una cuenta docente para acceder a las herramientas de
-                  inteligencia artificial.
-                </p>
-                <button className="button primary" onClick={() => navigate('login')}>
-                  Iniciar sesión como docente
-                </button>
-              </div>
-            ) : (
-              <ToolsPage announce={setNotice} />
-            ))}
-          {page === 'classroom' && <ClassroomPage defaultPictograms={prefs.pictograms} />}
+          {page === 'tools' && (
+            <ToolsPage
+              key={routeParam ?? 'nuevo'}
+              announce={setNotice}
+              materials={materials}
+              initialMaterialId={routeParam}
+              onMaterialSaved={upsertMaterial}
+            />
+          )}
+          {page === 'material' && (
+            <MaterialPage
+              key={`${routeParam}-${routeView ?? 'auto'}`}
+              materialId={routeParam}
+              initialView={routeView}
+              isTeacher={isTeacher}
+              defaultPictograms={prefs.pictograms}
+              announce={setNotice}
+              onSaved={upsertMaterial}
+              onDeleted={(material) => {
+                removeMaterial(material.id);
+                setSaved((list) => list.filter((id) => id !== material.id));
+                setNotice(`«${material.title}» eliminado de la biblioteca.`);
+                navigate('library');
+              }}
+            />
+          )}
+          {page === 'classroom' && (
+            <ClassroomPage materials={materials} defaultPictograms={prefs.pictograms} />
+          )}
           {page === 'ia' && <InfoIA />}
           {page === 'accessibility' && <Declaracion />}
-          {['home', 'library', 'saved'].includes(page) && (
-            <section className="materials-section" aria-labelledby="materials-title">
-              <div className="section-heading">
-                <div>
-                  <div className="section-title-row">
-                    <h2 id="materials-title">
-                      {page === 'home'
-                        ? 'Un poco de inspiración'
-                        : page === 'library'
-                          ? 'Biblioteca de materiales'
-                          : 'Materiales guardados'}
-                    </h2>
-                    <span className="count-badge">
-                      {page === 'home' ? materials.length : visible.length}
-                    </span>
-                  </div>
-                  <p>
-                    {page === 'home'
-                      ? 'Cada tema es una nueva puerta. ¿Cuál quieres abrir hoy?'
-                      : 'Tarjetas de muestra para explorar y personalizar la interfaz.'}
-                  </p>
+          {showList && (
+            <section
+              className="materials-section"
+              aria-labelledby={page === 'home' ? 'materials-title' : undefined}
+              aria-label={page === 'home' ? undefined : 'Materiales'}
+            >
+              {page === 'home' && (
+                <div className="section-heading">
+                  <h2 id="materials-title">Recientes</h2>
+                  <a className="text-button" href={PAGE_HASH.library}>
+                    Ver la biblioteca <ArrowRight size={16} />
+                  </a>
                 </div>
-                {page === 'home' && (
-                  <button className="text-button view-all" onClick={() => navigate('library')}>
-                    Ver biblioteca <ArrowRight size={16} />
-                  </button>
-                )}
-              </div>
+              )}
               {page !== 'home' && (
                 <div className="library-controls">
                   <div className="search-block">
@@ -502,31 +517,29 @@ export default function App() {
                   {visible.length === 1 ? 'material encontrado' : 'materiales encontrados'}
                 </p>
               )}
-              <div className="material-grid">
-                {visible.map((m, i) => (
-                  <MaterialCard
-                    key={m.id}
-                    material={m}
-                    index={i}
-                    reduced={reduced}
-                    saved={saved.includes(m.id)}
-                    toggleSave={toggleSave}
-                    onOpen={openDetails}
-                  />
-                ))}
-              </div>
-              {!visible.length && (
+              {listed.length > 0 && (
+                <div className="material-grid">
+                  {listed.map((material) => (
+                    <MaterialCard
+                      key={material.id}
+                      material={material}
+                      saved={saved.includes(material.id)}
+                      toggleSave={toggleSave}
+                    />
+                  ))}
+                </div>
+              )}
+              {!listed.length && (
                 <div className="empty-state">
-                  <Bookmark size={32} />
                   <h3>
                     {page === 'saved' && !saved.length
-                      ? 'Tu colección empieza aquí'
-                      : 'No encontramos ese material'}
+                      ? 'Todavía no guardaste ningún material'
+                      : 'Ningún material coincide con la búsqueda'}
                   </h3>
                   <p>
                     {page === 'saved' && !saved.length
-                      ? 'Usa el marcador de una tarjeta para guardarla en este espacio.'
-                      : 'Prueba con otro tema o cambia los filtros.'}
+                      ? 'Pulsa el marcador de una tarjeta para tenerla aquí.'
+                      : 'Prueba con otra palabra o quita el filtro.'}
                   </p>
                   <button
                     className="button primary"
@@ -536,45 +549,24 @@ export default function App() {
                         : (setQuery(''), setFilter('Todos'))
                     }
                   >
-                    {page === 'saved' && !saved.length ? 'Explorar biblioteca' : 'Limpiar búsqueda'}
-                    <ArrowRight size={17} />
+                    {page === 'saved' && !saved.length ? 'Ir a la biblioteca' : 'Limpiar búsqueda'}
                   </button>
                 </div>
               )}
-              <div className="example-note">
-                <FileText size={14} />
-                <span>
-                  Contenido de ejemplo para explorar la interfaz. Las lecciones se integrarán más
-                  adelante.
-                </span>
-              </div>
-            </section>
-          )}
-          {page === 'home' && (
-            <section className="keyboard-banner">
-              <span className="keyboard-icon">
-                <Keyboard size={25} />
-              </span>
-              <div>
-                <h2>También puedes llegar a todo con tu teclado.</h2>
-                <p>
-                  Muévete con <kbd>Tab</kbd>, selecciona con <kbd>Enter</kbd> y sigue aprendiendo a
-                  tu manera.
+              {materialsStatus === 'offline' && (
+                <p className="example-note">
+                  Sin conexión con el servidor: se muestran los materiales de ejemplo.
                 </p>
-              </div>
-              <button className="text-button" onClick={() => setModal('help')}>
-                Ver guía <ArrowRight size={17} />
-              </button>
+              )}
             </section>
           )}
-          <footer>
-            <span className="footer-brand">
-              <BookOpen size={16} /> IncluAula IA
-            </span>
-            <a href="#/accesibilidad">Declaración de accesibilidad</a>
-            <span className="footer-heart">
-              <Heart size={13} /> Hecho para incluir
-            </span>
+          {page === 'home' && <KeyboardNote setModal={setModal} />}
+          <footer className="site-footer">
+            <span className="footer-brand">IncluAula IA</span>
+            <nav className="footer-links" aria-label="Información">
+              <a href={PAGE_HASH.ia}>Cómo usamos la IA</a>
+              <a href={PAGE_HASH.accessibility}>Declaración de accesibilidad</a>
+            </nav>
           </footer>
         </main>
       </div>
@@ -619,8 +611,8 @@ export default function App() {
       )}
       {modal === 'help' && (
         <Modal
-          title="Un teclado, todas las posibilidades"
-          subtitle="Usa los controles a tu ritmo, sin necesidad de un ratón."
+          title="Atajos de teclado"
+          subtitle="Todo IncluAula se puede usar sin ratón."
           onClose={() => setModal(null)}
         >
           <div className="help-content">
@@ -646,35 +638,6 @@ export default function App() {
             </div>
             <button className="button primary" onClick={() => setModal(null)}>
               Entendido <Check size={17} />
-            </button>
-          </div>
-        </Modal>
-      )}
-      {modal === 'material' && selected && (
-        <Modal title={selected.title} subtitle={selected.subject} onClose={() => setModal(null)}>
-          <div className="material-detail">
-            <span className="sample-badge">Material de ejemplo</span>
-            <p>{selected.description}</p>
-            <div className="detail-tags">
-              {selected.tags.map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-            <MaterialAdaptations materialId={selected.id} defaultPictograms={prefs.pictograms} />
-            <div className="help-note">
-              <BookOpen size={22} />
-              <p>
-                Las adaptaciones aparecen aquí cuando el docente las aprueba en «Herramientas IA».
-                El contenido completo de la lección todavía no está disponible.
-              </p>
-            </div>
-            <button
-              className="button primary"
-              aria-pressed={saved.includes(selected.id)}
-              onClick={() => toggleSave(selected.id)}
-            >
-              <Bookmark size={18} />
-              Guardar material
             </button>
           </div>
         </Modal>

@@ -1,23 +1,16 @@
-import { m } from 'framer-motion';
-import { Sprout, Video, FileText, Bookmark } from './icons.jsx';
+import { Bookmark } from './icons.jsx';
+import { formatDate, materialFormat } from '../data/materials.js';
+import { materialHash } from '../hooks/useNavigation.js';
 
-export function MaterialCard({ material, saved, toggleSave, onOpen, index, reduced }) {
-  const Icon = material.icon;
+/** Tarjeta de la biblioteca. Toda la tarjeta lleva al material; el marcador lo guarda. */
+export function MaterialCard({ material, saved, toggleSave }) {
+  const format = materialFormat(material);
+  const Icon = format.icon;
   return (
-    <m.article
-      className="material-card"
-      initial={reduced ? false : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.25, delay: reduced ? 0 : index * 0.045 }}
-    >
-      <div className={`card-art ${material.color}`}>
-        <div className="art-pattern" />
-        <div className="subject-art" aria-hidden="true">
-          <Icon strokeWidth={1.2} />
-          {material.id === 'ecosistemas' && <Sprout className="second-leaf" strokeWidth={1.2} />}
-        </div>
-        <span className="kind-label">
-          {material.kind === 'Video' ? <Video size={13} /> : <FileText size={13} />} {material.kind}
+    <article className="material-card">
+      <div className="card-top">
+        <span className="format-chip">
+          <Icon size={14} /> {format.label}
         </span>
         <button
           className={`save-button ${saved ? 'is-saved' : ''}`}
@@ -28,16 +21,14 @@ export function MaterialCard({ material, saved, toggleSave, onOpen, index, reduc
           <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
-      <div className="card-content">
-        <p className="subject-label">{material.subject}</p>
-        <h3>
-          <button onClick={() => onOpen(material)}>{material.title}</button>
-        </h3>
-        <div className="card-meta">
-          <span>{material.time} de referencia</span>
-          <span className="sample-badge">Ejemplo</span>
-        </div>
-      </div>
-    </m.article>
+      <p className="subject-label">{material.subject}</p>
+      <h3 className="card-title">
+        <a href={materialHash(material.id)}>{material.title}</a>
+      </h3>
+      {material.description && <p className="card-desc">{material.description}</p>}
+      <p className="card-meta">
+        {material.kind} · {material.isExample ? 'Ejemplo' : formatDate(material.createdAt)}
+      </p>
+    </article>
   );
 }

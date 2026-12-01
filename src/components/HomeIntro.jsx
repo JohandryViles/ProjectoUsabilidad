@@ -1,94 +1,64 @@
-import { m } from 'framer-motion';
-import {
-  ArrowRight,
-  Type,
-  AudioLines,
-  Accessibility,
-  BookOpen,
-  Check,
-  Settings2,
-  Contrast,
-} from './icons.jsx';
+import { ArrowRight, Contrast, FilePlus2, Keyboard, Library, Type } from './icons.jsx';
 import { TEXT_SIZES } from '../preferences.js';
+import { PAGE_HASH } from '../hooks/useNavigation.js';
 
-export function HomeIntro({ prefs, reduced, navigate, update, setModal, isAuthenticated }) {
+const SIZE_NAMES = { 100: 'normal', 112: 'grande', 125: 'muy grande', 150: 'extra grande' };
+
+const WHAT_YOU_GET = [
+  [
+    'Estudiantes',
+    'El material de cada clase con su transcripción, un resumen en lenguaje claro, glosario, lectura fácil y pictogramas, solo cuando el docente los ha revisado.',
+  ],
+  [
+    'Docentes',
+    'Suben un PDF, una imagen, un video o un texto. La IA propone los apoyos y el docente los corrige y publica con una sola confirmación.',
+  ],
+  [
+    'Ajustes',
+    'Tres temas de color, cuatro tamaños de texto, letra más legible, guía de lectura, lectura en voz alta y subtítulos grandes.',
+  ],
+];
+
+/** Inicio: presentación sin sesión; con sesión, accesos directos según el rol. */
+export function HomeIntro({ prefs, navigate, update, setModal, user }) {
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <span className="hero-kicker">
-            <span /> APRENDER SIN BARRERAS
-          </span>
-          <h2 id="hero-title">
-            Un aula con espacio
-            <br />
-            para <em>cada mente.</em>
-          </h2>
-          <p>
-            No hay una sola manera de aprender.
-            <br />
-            Encuentra la tuya, nosotros te acompañamos.
-          </p>
-          <button
-            className="button hero-button"
-            onClick={() => navigate(isAuthenticated ? 'library' : 'register')}
-          >
-            {isAuthenticated ? 'Explorar materiales' : 'Crear cuenta'} <ArrowRight size={18} />
-          </button>
-          <div className="hero-bottom">
-            <span className="tiny-avatars" aria-hidden="true">
-              <span>✦</span>
-              <span>◎</span>
-              <span>✳</span>
-            </span>
-            <span>Distintos ritmos. Un mismo lugar.</span>
+      {!user && (
+        <section className="intro" aria-label="Qué es IncluAula">
+          <div className="intro-actions">
+            <button className="button primary" onClick={() => navigate('register')}>
+              Crear cuenta <ArrowRight size={18} />
+            </button>
+            <button className="button secondary" onClick={() => navigate('login')}>
+              Iniciar sesión
+            </button>
           </div>
+          <dl className="intro-list">
+            {WHAT_YOU_GET.map(([term, text]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {user?.rol === 'docente' && (
+        <div className="intro-actions">
+          <a className="button primary" href={PAGE_HASH.tools}>
+            <FilePlus2 size={18} /> Subir material
+          </a>
+          <a className="button secondary" href={PAGE_HASH.library}>
+            <Library size={18} /> Ver la biblioteca
+          </a>
         </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="art-star star-one">✳</div>
-          <div className="art-star star-two">✦</div>
-          <div className="floating-tile tile-type">
-            <Type size={30} />
-          </div>
-          <div className="floating-tile tile-audio">
-            <AudioLines size={27} />
-          </div>
-          <div className="floating-tile tile-access">
-            <Accessibility size={29} />
-          </div>
-          <m.div
-            className="hero-book"
-            initial={false}
-            animate={{ rotate: prefs.focus || reduced ? 0 : -8 }}
-          >
-            <div className="book-spine" />
-            <BookOpen strokeWidth={1.1} />
-            <span className="book-spark">✦</span>
-            <div className="book-lines">
-              <i />
-              <i />
-              <i />
-            </div>
-          </m.div>
-          <div className="floating-caption">
-            <span>
-              <Check size={13} />
-            </span>{' '}
-            A tu ritmo, a tu manera
-          </div>
-        </div>
-      </section>
-      <section className="comfort-bar" aria-label="Preferencias rápidas">
+      )}
+
+      <section className="comfort-bar" aria-labelledby="comfort-title">
         <div className="comfort-title">
-          <span>
-            <Settings2 size={21} />
-          </span>
-          <div>
-            <h2>Ponte a gusto</h2>
-            <p>Tu experiencia, tus preferencias.</p>
-          </div>
+          <h2 id="comfort-title">Ajustes rápidos</h2>
+          <p>El resto está en «Accesibilidad» (Alt + A).</p>
         </div>
         <div className="quick-options">
           <button
@@ -98,14 +68,7 @@ export function HomeIntro({ prefs, reduced, navigate, update, setModal, isAuthen
           >
             <Type size={19} />
             <span>
-              Texto{' '}
-              <strong>
-                {
-                  { 100: 'normal', 112: 'grande', 125: 'muy grande', 150: 'extra grande' }[
-                    prefs.size
-                  ]
-                }
-              </strong>
+              Texto <strong>{SIZE_NAMES[prefs.size]}</strong>
             </span>
           </button>
           <button
@@ -117,10 +80,25 @@ export function HomeIntro({ prefs, reduced, navigate, update, setModal, isAuthen
             <span className={`mini-switch ${prefs.theme === 'contrast' ? 'on' : ''}`} />
           </button>
           <button className="all-settings" onClick={() => setModal('preferences')}>
-            Personalizar <ArrowRight size={16} />
+            Todos los ajustes <ArrowRight size={16} />
           </button>
         </div>
       </section>
     </>
+  );
+}
+
+/** Nota final del inicio: la app se usa entera con teclado. */
+export function KeyboardNote({ setModal }) {
+  return (
+    <p className="keyboard-note">
+      <Keyboard size={18} />
+      <span>
+        Todo se puede usar con teclado: <kbd>Tab</kbd> para avanzar y <kbd>Enter</kbd> para activar.
+      </span>
+      <button className="text-button" onClick={() => setModal('help')}>
+        Ver los atajos
+      </button>
+    </p>
   );
 }

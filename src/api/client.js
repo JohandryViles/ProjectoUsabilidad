@@ -13,18 +13,23 @@ export class ApiError extends Error {
 const OFFLINE =
   'No se pudo conectar con el servidor de IncluAula. Comprueba que esté en marcha con «npm run dev».';
 
-export async function api(path, { method = 'GET', body, timeoutMs = 90_000 } = {}) {
+/**
+ * Llama a la API. `body` viaja como JSON; `file` (un File) viaja en bruto con su tipo
+ * y su nombre en X-File-Name, para subir archivos sin inflarlos en base64.
+ */
+export async function api(path, { method = 'GET', body, file, timeoutMs = 90_000 } = {}) {
   let res;
   const token = await getAccessToken();
   const headers = {
     ...(body ? { 'Content-Type': 'application/json' } : {}),
+    ...(file ? { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
   try {
     res = await fetch(`/api${path}`, {
       method,
       headers: Object.keys(headers).length ? headers : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      body: file ?? (body ? JSON.stringify(body) : undefined),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
@@ -47,15 +52,20 @@ export async function api(path, { method = 'GET', body, timeoutMs = 90_000 } = {
 
 export const fileUrl = (path) => `/api${path}`;
 
-/** Guarda un campo de las adaptaciones de un material conservando el resto del borrador. */
-export async function saveAdaptation(materialId, field, value, status) {
+const adaptationsPath = (materialId) => `/materials/${encodeURIComponent(materialId)}/adaptations`;
+
+/**
+ * Guarda varios apoyos de un material en una sola petición, conservando los que ya
+ * tenía el borrador. Con `status: 'approved'` esa versión pasa a ser la publicada.
+ */
+export async function saveAdaptations(materialId, fields, status) {
   // Con sesión de docente, la API devuelve también el borrador.
-  const current = await api(`/materials/${encodeURIComponent(materialId)}/adaptations`);
+  const current = await api(adaptationsPath(materialId));
   const draft = { ...(current.draft ?? current.published) };
   delete draft.approvedAt;
-  return api(`/materials/${encodeURIComponent(materialId)}/adaptations`, {
+  return api(adaptationsPath(materialId), {
     method: 'PUT',
-    body: { ...draft, [field]: value, status },
+    body: { ...draft, ...fields, status },
   });
 }
 

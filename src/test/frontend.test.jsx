@@ -31,12 +31,13 @@ describe('frontend accessibility regressions', () => {
     // El avatar es decorativo: no debe anunciarse como imagen sin información.
     expect(screen.queryByRole('img', { name: 'Espacio de estudiante' })).toBeNull();
     const icons = [...container.querySelectorAll('svg')];
-    expect(icons.length).toBeGreaterThan(20);
+    expect(icons.length).toBeGreaterThan(10);
     expect(icons.every((icon) => icon.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 
   it('keeps the bookmark name stable while the pressed state changes', async () => {
     const user = userEvent.setup();
+    signInAsStudent();
     renderApp();
     const bookmark = screen.getByRole('button', {
       name: 'Guardar material: Un mundo de ecosistemas',
@@ -87,7 +88,7 @@ describe('navigation and stored data', () => {
     signInAsStudent();
     window.history.replaceState(null, '', '/#/biblioteca');
     renderApp();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Un mundo por descubrir.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Biblioteca');
     await user.click(
       within(screen.getByRole('navigation', { name: 'Navegación principal' })).getByRole('link', {
         name: 'Guardados',
@@ -95,14 +96,12 @@ describe('navigation and stored data', () => {
     );
     await waitFor(() => expect(window.location.hash).toBe('#/guardados'));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-        'Tus próximos descubrimientos.',
-      ),
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Guardados'),
     );
     window.history.back();
     await waitFor(() => expect(window.location.hash).toBe('#/biblioteca'));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Un mundo por descubrir.'),
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Biblioteca'),
     );
     window.history.forward();
     await waitFor(() => expect(window.location.hash).toBe('#/guardados'));
@@ -117,8 +116,8 @@ describe('navigation and stored data', () => {
       screen.getByRole('searchbox', { name: 'Buscar materiales por título o asignatura' }),
       'geometria',
     );
-    expect(screen.getByRole('button', { name: 'La geometría a tu alrededor' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Un mundo de ecosistemas' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'La geometría a tu alrededor' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Un mundo de ecosistemas' })).toBeNull();
   });
 
   it('tolerates corrupt or invalid preferences and unknown routes', () => {

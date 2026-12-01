@@ -7,7 +7,8 @@ export function AiDraftBadge({ source }) {
     <p className="ai-badge">
       <Sparkles size={15} />
       <span>
-        Sugerencia de IA{source === 'demo' ? ' (modo demo)' : ''} · revisa y edita antes de publicar
+        Propuesta de la IA{source === 'demo' ? ' (modo demo)' : ''}. Revísala y edítala antes de
+        publicar.
       </span>
     </p>
   );
@@ -24,8 +25,17 @@ export function ErrorMessage({ id, children }) {
 }
 
 /** Campo de texto con etiqueta visible, ayuda y error asociados (1.3.1, 3.3.1, 3.3.2). */
-export function TextField({ label, hint, error, multiline = false, rows = 4, ...props }) {
-  const id = useId();
+export function TextField({
+  id: idProp,
+  label,
+  hint,
+  error,
+  multiline = false,
+  rows = 4,
+  ...props
+}) {
+  const autoId = useId();
+  const id = idProp ?? autoId;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const Tag = multiline ? 'textarea' : 'input';

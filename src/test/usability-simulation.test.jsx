@@ -106,6 +106,6 @@ describe('ensayo simulado con contenido ficticio (no equivale a estudio con part
     await user.click(term);
     await waitFor(() => expect(term.closest('details').open).toBe(false));
     expect(document.activeElement).toBe(term);
-    expect(screen.getByRole('heading', { name: 'La clase, a tu manera.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Clase' })).toBeTruthy();
   });
 });
