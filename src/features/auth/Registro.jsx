@@ -85,7 +85,7 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const errs = {};
-    if (!consentimiento) {
+    if (tipoUsuario !== 'profesional' && !consentimiento) {
       errs.consentimiento = 'Debes aceptar el consentimiento de datos para continuar.';
     }
     setErrors(errs);
@@ -217,7 +217,12 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
           </div>
           <h2 id="registro-title">Crear tu cuenta en IncluAula</h2>
           <p>
-            Paso {step} de 2: {step === 1 ? 'Datos personales y rol' : 'Perfil de accesibilidad'}
+            Paso {step} de 2:{' '}
+            {step === 1
+              ? 'Datos personales y rol'
+              : tipoUsuario === 'profesional'
+                ? 'Configuración docente'
+                : 'Perfil de accesibilidad'}
           </p>
         </div>
 
@@ -358,79 +363,94 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
           </form>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="auth-form">
-            <fieldset className="field">
-              <legend>
-                Información de accesibilidad <span className="optional-tag">(opcional)</span>
-              </legend>
-              <p className="field-intro">
-                Selecciona las opciones que apliquen para que IncluAula adapte la interfaz
-                automáticamente a tus necesidades:
-              </p>
+            {tipoUsuario === 'profesional' ? (
+              <fieldset className="field">
+                <legend>Configuración de la cuenta docente</legend>
+                <p className="field-intro">
+                  Tu cuenta tendrá acceso a las herramientas para docentes y empezará con las
+                  preferencias estándar. Puedes ajustar las opciones de accesibilidad después desde
+                  el menú de preferencias.
+                </p>
+              </fieldset>
+            ) : (
+              <>
+                <fieldset className="field">
+                  <legend>
+                    Información de accesibilidad <span className="optional-tag">(opcional)</span>
+                  </legend>
+                  <p className="field-intro">
+                    Selecciona las opciones que apliquen para que IncluAula adapte la interfaz
+                    automáticamente a tus necesidades:
+                  </p>
 
-              <div className="checkbox-group">
-                {[
-                  [
-                    'visual',
-                    'Discapacidad visual (activa alto contraste, tamaño 150%, lectura en voz alta y cursor grande)',
-                  ],
-                  ['auditiva', 'Discapacidad auditiva (activa subtítulos grandes por defecto)'],
-                  [
-                    'cognitiva',
-                    'Discapacidad cognitiva o del neurodesarrollo (activa pictogramas, modo lectura y letra legible)',
-                  ],
-                  ['motriz', 'Discapacidad motriz (activa foco reforzado y cursor grande)'],
-                ].map(([tipo, desc]) => (
-                  <label key={tipo} className="checkbox-label">
+                  <div className="checkbox-group">
+                    {[
+                      [
+                        'visual',
+                        'Discapacidad visual (activa alto contraste, tamaño 150%, lectura en voz alta y cursor grande)',
+                      ],
+                      ['auditiva', 'Discapacidad auditiva (activa subtítulos grandes por defecto)'],
+                      [
+                        'cognitiva',
+                        'Discapacidad cognitiva o del neurodesarrollo (activa pictogramas, modo lectura y letra legible)',
+                      ],
+                      ['motriz', 'Discapacidad motriz (activa foco reforzado y cursor grande)'],
+                    ].map(([tipo, desc]) => (
+                      <label key={tipo} className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={discapacidades.includes(tipo)}
+                          onChange={() => handleDiscapacidadChange(tipo)}
+                          disabled={prefieroNoDecir}
+                        />
+                        <span>{desc}</span>
+                      </label>
+                    ))}
+
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={prefieroNoDecir}
+                        onChange={handlePrefieroNoDecirChange}
+                      />
+                      <span>Prefiero no decirlo (usará la configuración estándar)</span>
+                    </label>
+                  </div>
+                </fieldset>
+              </>
+            )}
+
+            {tipoUsuario !== 'profesional' && (
+              <div className="consent-block">
+                <div className="consent-icon">
+                  <ShieldCheck size={20} />
+                </div>
+                <div className="consent-text">
+                  <label className="checkbox-label consent-checkbox">
                     <input
+                      id="reg-consentimiento"
+                      ref={consentimientoRef}
                       type="checkbox"
-                      checked={discapacidades.includes(tipo)}
-                      onChange={() => handleDiscapacidadChange(tipo)}
-                      disabled={prefieroNoDecir}
+                      checked={consentimiento}
+                      onChange={(e) => setConsentimiento(e.target.checked)}
+                      aria-describedby={errors.consentimiento ? 'error-consentimiento' : undefined}
+                      aria-invalid={errors.consentimiento ? 'true' : undefined}
+                      required
                     />
-                    <span>{desc}</span>
+                    <span>
+                      Consiento el tratamiento de mis datos de accesibilidad para personalizar la
+                      interfaz. Puedo cambiar mis preferencias en cualquier momento desde el menú de
+                      accesibilidad.
+                    </span>
                   </label>
-                ))}
-
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={prefieroNoDecir}
-                    onChange={handlePrefieroNoDecirChange}
-                  />
-                  <span>Prefiero no decirlo (usará la configuración estándar)</span>
-                </label>
+                  {errors.consentimiento && (
+                    <span id="error-consentimiento" className="field-error" role="alert">
+                      {errors.consentimiento}
+                    </span>
+                  )}
+                </div>
               </div>
-            </fieldset>
-
-            <div className="consent-block">
-              <div className="consent-icon">
-                <ShieldCheck size={20} />
-              </div>
-              <div className="consent-text">
-                <label className="checkbox-label consent-checkbox">
-                  <input
-                    id="reg-consentimiento"
-                    ref={consentimientoRef}
-                    type="checkbox"
-                    checked={consentimiento}
-                    onChange={(e) => setConsentimiento(e.target.checked)}
-                    aria-describedby={errors.consentimiento ? 'error-consentimiento' : undefined}
-                    aria-invalid={errors.consentimiento ? 'true' : undefined}
-                    required
-                  />
-                  <span>
-                    Consiento el tratamiento de mis datos de accesibilidad para personalizar la
-                    interfaz. Puedo cambiar mis preferencias en cualquier momento desde el menú de
-                    accesibilidad.
-                  </span>
-                </label>
-                {errors.consentimiento && (
-                  <span id="error-consentimiento" className="field-error" role="alert">
-                    {errors.consentimiento}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
 
             <div className="form-actions dual-actions">
               <button

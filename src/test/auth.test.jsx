@@ -154,7 +154,9 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), 'password123');
     await user.click(screen.getByRole('radio', { name: /Profesional \/ docente/i }));
     await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
-    await user.click(screen.getByLabelText(/Consiento el tratamiento/i));
+    expect(screen.getByText(/Configuración de la cuenta docente/i)).toBeTruthy();
+    expect(screen.queryByText(/Información de accesibilidad/i)).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Consiento el tratamiento/i })).toBeNull();
     await user.click(screen.getByRole('button', { name: /Crear mi cuenta/i }));
 
     await waitFor(() => expect(window.location.hash).toBe('#/inicio'));
