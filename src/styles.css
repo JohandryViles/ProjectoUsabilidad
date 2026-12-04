@@ -3382,3 +3382,31 @@ span.progress-error {
     grid-template-columns: 1fr;
   }
 }
+
+.demo-toggle {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  padding: var(--s-3) var(--s-4);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.demo-toggle.is-on {
+  border: 2px solid var(--primary);
+}
+.demo-toggle .switch-row {
+  width: 100%;
+  padding: 0;
+  border: 0;
+}
+.submission-form {
+  display: grid;
+  gap: var(--s-4);
+}
+.field-label {
+  font-weight: 600;
+}
+.file-button {
+  justify-self: start;
+}

@@ -79,6 +79,13 @@ Gemini usa gemini-3.1-flash-lite por defecto. GEMINI_MODEL permite elegir otro F
 | `PUT /api/entregas/:id/calificacion`     | Guardar o publicar la nota y la retroalimentación          | —            |
 | `GET/POST /api/entregas/:id/comentarios` | Comentarios tras publicar la nota                          | —            |
 
+### Tareas, entregas y calificaciones
+
+- **Docente**: al crear una actividad en «Preparar material», marca «Los estudiantes entregan esta actividad» y define la fecha límite, la rúbrica y si la IA propone la nota. En «Materias» ve las entregas por calificar. En cada entrega, la IA propone en segundos la nota por criterio y un comentario; el docente la edita y la publica, la guarda como borrador o la devuelve para corregir. El libro de calificaciones de cada materia se descarga en CSV.
+- **Estudiante**: en «Materias» y «Pendientes» ve sus tareas por materia y por fecha. Entrega texto o un archivo (PDF o imagen), ve su nota con el desglose de la rúbrica cuando el docente la publica y puede comentarla.
+- **Datos de ejemplo**: el interruptor de «Materias» y «Pendientes» carga tareas y entregas en todos los estados (pendiente, entregada, con retraso, calificada, devuelta). Funciona sin servidor y guarda los cambios solo en el navegador; sirve para probar las dos vistas con las cuentas de ejemplo de «Iniciar sesión».
+- **En local sin Supabase**, la API reconoce la cuenta de ejemplo con la que se entró, así que se puede entregar como estudiante y calificar como docente con datos reales del servidor.
+
 Las tareas, las entregas y las calificaciones están descritas en [`docs/tareas-api.md`](docs/tareas-api.md), con el resto de rutas.
 
 El límite de 4 MB por archivo viene del cuerpo máximo de 4,5 MB de las funciones de Vercel. `supabase/schema.sql` crea la tabla, los ejemplos y el bucket; se ejecuta completo en el SQL Editor o con `supabase db query --linked --project-ref <ref> -f <ruta absoluta>/supabase/schema.sql`.

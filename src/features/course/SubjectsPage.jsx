@@ -3,6 +3,7 @@ import { ClipboardCheck, Plus } from '../../components/icons.jsx';
 import { subjectHash } from '../../hooks/useNavigation.js';
 import { ErrorMessage, TextField } from '../common.jsx';
 import {
+  DemoToggle,
   DueDate,
   formatScore,
   LoadError,
@@ -27,6 +28,7 @@ export function SubjectsPage({ user, announce = () => {} }) {
 
   return (
     <div className="course-page">
+      <DemoToggle announce={announce} />
       {isTeacher && (
         <div className="step-actions">
           <button

@@ -2,7 +2,7 @@ import { InfoIA } from './features/InfoIA.jsx';
 import { Declaracion } from './features/Declaracion.jsx';
 import { HomeIntro, KeyboardNote } from './components/HomeIntro.jsx';
 import { Sidebar, Topbar, MobileNav } from './components/Layout.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m, MotionConfig, useReducedMotion } from 'framer-motion';
 import {
   Accessibility,
@@ -44,6 +44,9 @@ import {
 } from './features/course/index.jsx';
 import { useMaterials } from './hooks/useMaterials.js';
 import { supabase } from './api/supabase.js';
+import { courseApi } from './api/course.js';
+import { createDemoCourse, resetCourseDemo } from './api/course-demo.js';
+import { CourseContext, DemoModeContext } from './features/course/shared.jsx';
 
 const PAGE_COPY = {
   ia: { title: 'Cómo usamos la IA' },
@@ -119,6 +122,33 @@ export default function App() {
     remove: removeMaterial,
   } = useMaterials();
   const isTeacher = user?.rol === 'docente';
+  // Modo «Datos de ejemplo» de las tareas: misma interfaz que la API, datos locales.
+  const [courseDemo, setCourseDemo] = useState(() =>
+    Boolean(readSaved('incluaula.course-demo-on.v1', false)),
+  );
+  const [demoVersion, setDemoVersion] = useState(0);
+  const course = useMemo(
+    () => (courseDemo ? createDemoCourse({ teacher: isTeacher, version: demoVersion }) : courseApi),
+    [courseDemo, isTeacher, demoVersion],
+  );
+  const demoMode = useMemo(
+    () => ({
+      enabled: courseDemo,
+      setEnabled: (value) => {
+        setCourseDemo(value);
+        try {
+          localStorage.setItem('incluaula.course-demo-on.v1', JSON.stringify(value));
+        } catch {
+          // Sin almacenamiento, el modo dura lo que dure la visita.
+        }
+      },
+      reset: () => {
+        resetCourseDemo();
+        setDemoVersion((v) => v + 1);
+      },
+    }),
+    [courseDemo],
+  );
   const page = !authReady
     ? 'home'
     : !user && !PUBLIC_PAGES.includes(routePage)
@@ -485,27 +515,36 @@ export default function App() {
           {page === 'classroom' && (
             <ClassroomPage materials={materials} defaultPictograms={prefs.pictograms} />
           )}
-          {page === 'subjects' && <SubjectsPage user={user} announce={setNotice} />}
-          {page === 'subject' && (
-            <SubjectPage key={routeParam} materiaId={routeParam} user={user} />
-          )}
-          {page === 'task' && (
-            <TaskPage
-              key={routeParam}
-              materialId={routeParam}
-              user={user}
-              defaultPictograms={prefs.pictograms}
-              announce={setNotice}
-            />
-          )}
-          {page === 'submissions' && (
-            <SubmissionsPage key={routeParam} materialId={routeParam} announce={setNotice} />
-          )}
-          {page === 'grade' && (
-            <GradePage key={routeParam} entregaId={routeParam} user={user} announce={setNotice} />
-          )}
-          {page === 'gradebook' && <GradebookPage key={routeParam} materiaId={routeParam} />}
-          {page === 'agenda' && <AgendaPage user={user} />}
+          <CourseContext.Provider value={course}>
+            <DemoModeContext.Provider value={demoMode}>
+              {page === 'subjects' && <SubjectsPage user={user} announce={setNotice} />}
+              {page === 'subject' && (
+                <SubjectPage key={routeParam} materiaId={routeParam} user={user} />
+              )}
+              {page === 'task' && (
+                <TaskPage
+                  key={routeParam}
+                  materialId={routeParam}
+                  user={user}
+                  defaultPictograms={prefs.pictograms}
+                  announce={setNotice}
+                />
+              )}
+              {page === 'submissions' && (
+                <SubmissionsPage key={routeParam} materialId={routeParam} announce={setNotice} />
+              )}
+              {page === 'grade' && (
+                <GradePage
+                  key={routeParam}
+                  entregaId={routeParam}
+                  user={user}
+                  announce={setNotice}
+                />
+              )}
+              {page === 'gradebook' && <GradebookPage key={routeParam} materiaId={routeParam} />}
+              {page === 'agenda' && <AgendaPage user={user} announce={setNotice} />}
+            </DemoModeContext.Provider>
+          </CourseContext.Provider>
           {page === 'ia' && <InfoIA />}
           {page === 'accessibility' && <Declaracion />}
           {showList && (
