@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LazyMotion, domAnimation } from 'framer-motion';
 import App from '../App.jsx';
 import { initialPrefs, DEFAULTS } from '../preferences.js';
-import { pageFromHash } from '../hooks/useNavigation.js';
+import { pageFromHash, routeFromHash } from '../hooks/useNavigation.js';
 
 function renderApp() {
   return render(
@@ -129,5 +129,24 @@ describe('navigation and stored data', () => {
     );
     expect(initialPrefs()).toEqual(DEFAULTS);
     expect(pageFromHash('#/unknown')).toBe('home');
+  });
+
+  it('parses the subject, task and grading routes', () => {
+    expect(routeFromHash('#/materias')).toEqual({ page: 'subjects' });
+    expect(routeFromHash('#/materia/matematicas')).toEqual({
+      page: 'subject',
+      param: 'matematicas',
+    });
+    expect(routeFromHash('#/materia/matematicas/calificaciones')).toEqual({
+      page: 'gradebook',
+      param: 'matematicas',
+    });
+    expect(routeFromHash('#/tarea/geometria')).toEqual({ page: 'task', param: 'geometria' });
+    expect(routeFromHash('#/tarea/geometria/entregas')).toEqual({
+      page: 'submissions',
+      param: 'geometria',
+    });
+    expect(routeFromHash('#/calificar/abc-123')).toEqual({ page: 'grade', param: 'abc-123' });
+    expect(pageFromHash('#/tarea/../x')).toBe('home');
   });
 });

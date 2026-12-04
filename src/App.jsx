@@ -8,8 +8,10 @@ import {
   Accessibility,
   ArrowRight,
   Bookmark,
+  CalendarClock,
   Check,
   FilePlus2,
+  GraduationCap,
   Home,
   Library,
   LogIn,
@@ -30,7 +32,16 @@ import { MaterialCard } from './components/MaterialCard.jsx';
 import { Registro } from './features/auth/Registro.jsx';
 import { IniciarSesion } from './features/auth/IniciarSesion.jsx';
 import { DEFAULTS, readSaved, initialPrefs, preferenciasPorPerfil } from './preferences.js';
-import { PAGE_HASH, routeFromHash, useNavigation } from './hooks/useNavigation.js';
+import { PAGE_HASH, routeFromHash, TEACHER_PAGES, useNavigation } from './hooks/useNavigation.js';
+import {
+  AgendaPage,
+  GradebookPage,
+  GradePage,
+  SubjectPage,
+  SubjectsPage,
+  SubmissionsPage,
+  TaskPage,
+} from './features/course/index.jsx';
 import { useMaterials } from './hooks/useMaterials.js';
 import { supabase } from './api/supabase.js';
 
@@ -65,6 +76,14 @@ const PAGE_COPY = {
   login: {
     title: 'Iniciar sesión',
     intro: 'Entra para cargar tu perfil y tus ajustes de accesibilidad.',
+  },
+  subjects: {
+    title: 'Materias',
+    intro: 'Tus materias con sus materiales, tareas y calificaciones.',
+  },
+  agenda: {
+    title: 'Pendientes',
+    intro: 'Las tareas que tienes que entregar, ordenadas por fecha.',
   },
 };
 const SIGNED_OUT_PAGES = ['home', 'register', 'login'];
@@ -106,7 +125,7 @@ export default function App() {
       ? 'home'
       : user && SIGNED_OUT_PAGES.includes(routePage)
         ? 'home'
-        : routePage === 'tools' && user?.rol !== 'docente'
+        : TEACHER_PAGES.includes(routePage) && user?.rol !== 'docente'
           ? 'home'
           : routePage;
   const [modal, setModal] = useState(null);
@@ -223,7 +242,7 @@ export default function App() {
     const requiresRedirect = !user
       ? !PUBLIC_PAGES.includes(requestedPage)
       : SIGNED_OUT_PAGES.includes(requestedPage) ||
-        (requestedPage === 'tools' && user.rol !== 'docente');
+        (TEACHER_PAGES.includes(requestedPage) && user.rol !== 'docente');
     if (requiresRedirect) navigate('home');
   }, [authReady, user, routePage, navigate]);
 
@@ -366,6 +385,8 @@ export default function App() {
     { id: 'home', label: 'Inicio', icon: Home },
     ...(user
       ? [
+          { id: 'subjects', label: 'Materias', icon: GraduationCap },
+          ...(isTeacher ? [] : [{ id: 'agenda', label: 'Pendientes', icon: CalendarClock }]),
           { id: 'library', label: 'Biblioteca', icon: Library },
           { id: 'classroom', label: 'Clase', icon: Presentation },
           { id: 'saved', label: 'Guardados', icon: Bookmark },
@@ -464,6 +485,27 @@ export default function App() {
           {page === 'classroom' && (
             <ClassroomPage materials={materials} defaultPictograms={prefs.pictograms} />
           )}
+          {page === 'subjects' && <SubjectsPage user={user} announce={setNotice} />}
+          {page === 'subject' && (
+            <SubjectPage key={routeParam} materiaId={routeParam} user={user} />
+          )}
+          {page === 'task' && (
+            <TaskPage
+              key={routeParam}
+              materialId={routeParam}
+              user={user}
+              defaultPictograms={prefs.pictograms}
+              announce={setNotice}
+            />
+          )}
+          {page === 'submissions' && (
+            <SubmissionsPage key={routeParam} materialId={routeParam} announce={setNotice} />
+          )}
+          {page === 'grade' && (
+            <GradePage key={routeParam} entregaId={routeParam} user={user} announce={setNotice} />
+          )}
+          {page === 'gradebook' && <GradebookPage key={routeParam} materiaId={routeParam} />}
+          {page === 'agenda' && <AgendaPage user={user} />}
           {page === 'ia' && <InfoIA />}
           {page === 'accessibility' && <Declaracion />}
           {showList && (
