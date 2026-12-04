@@ -821,23 +821,96 @@ main {
 .intro .intro-actions {
   margin-bottom: 0;
 }
-.intro-list {
+.intro-block,
+.intro-role {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-5);
+  gap: var(--s-3);
+}
+.intro h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   margin: 0;
+  font-size: var(--t-h3);
+}
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.how-steps li {
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  padding: var(--s-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  counter-increment: step;
+}
+.how-steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: var(--s-1);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  font-size: var(--t-small);
+}
+.how-steps span {
+  color: var(--muted);
+  font-size: var(--t-ui);
+}
+.intro-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
   padding-top: var(--s-5);
   border-top: 1px solid var(--hairline);
 }
-.intro-list dt {
-  font-family: var(--font-heading);
-  font-size: var(--t-h3);
-  font-weight: 600;
+.intro-role ul {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.intro-list dd {
-  margin: var(--s-2) 0 0;
+.intro-role li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
   color: var(--muted);
-  max-width: 40ch;
+}
+.intro-role li svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--primary);
+}
+.support-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.support-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--t-ui);
 }
 .comfort-bar {
   display: flex;
@@ -2578,7 +2651,7 @@ span.progress-error {
   }
 }
 /* Modo concentración: deja solo lo principal. */
-[data-focus='true'] :is(.card-desc, .comfort-bar, .keyboard-note, .intro-list, .example-note) {
+[data-focus='true'] :is(.card-desc, .comfort-bar, .keyboard-note, .how-steps span, .example-note) {
   display: none;
 }
 [data-theme='contrast'] .nav-item.active {
@@ -2638,7 +2711,7 @@ span.progress-error {
 }
 /* Modo lectura (RF-19): oculta lo secundario y deja visible la salida. */
 :root[data-reading='true'] :is(.sidebar, .topbar, .mobile-nav, .comfort-bar),
-:root[data-reading='true'] :is(.keyboard-note, .example-note, .site-footer, .intro-list) {
+:root[data-reading='true'] :is(.keyboard-note, .example-note, .site-footer, .support-chips) {
   display: none;
 }
 :root[data-reading='true'] .app-shell {
@@ -2737,7 +2810,10 @@ span.progress-error {
   }
 }
 @media (max-width: 900px) {
-  .intro-list {
+  .how-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .intro-roles {
     grid-template-columns: 1fr;
     gap: var(--s-4);
   }
@@ -2890,6 +2966,9 @@ span.progress-error {
   }
 }
 @media (max-width: 540px) {
+  .how-steps {
+    grid-template-columns: 1fr;
+  }
   .preferences-trigger .shortcut-badge,
   .logout-button span {
     display: none;

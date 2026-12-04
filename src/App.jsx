@@ -50,9 +50,9 @@ const PAGE_COPY = {
   ia: { title: 'Cómo usamos la IA' },
   accessibility: { title: 'Declaración de accesibilidad' },
   home: {
-    title: 'Materiales de clase que se adaptan a cada estudiante',
+    title: 'Clases que se adaptan a cada estudiante',
     intro:
-      'Los docentes publican sus materiales y, con ayuda de la IA, preparan apoyos que revisan antes de que los veas.',
+      'IncluAula reúne materias, materiales, tareas y calificaciones en un solo lugar. La IA prepara los apoyos de accesibilidad y propone notas; el docente siempre revisa antes de publicar.',
   },
   library: {
     title: 'Biblioteca',
