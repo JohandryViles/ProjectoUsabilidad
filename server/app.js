@@ -3,7 +3,6 @@ import { AiError } from './lib/ai.js';
 import {
   adaptationsInput,
   altTextInput,
-  firstIssue,
   MATERIAL_FILE_TYPES,
   MATERIAL_ID,
   materialInput,
@@ -13,43 +12,16 @@ import {
   transcriptInput,
 } from './lib/schemas.js';
 import { toTxt, toVtt } from './lib/vtt.js';
-
-function sendError(res, status, code, message, field) {
-  res.status(status).json({ error: { code, message, ...(field ? { field } : {}) } });
-}
-
-/** Valida el cuerpo con Zod y responde 400 con el campo y la forma de corregirlo. */
-function validate(schema, body, res) {
-  const parsed = schema.safeParse(body ?? {});
-  if (parsed.success) return parsed.data;
-  const { message, field } = firstIssue(parsed.error);
-  sendError(res, 400, 'invalid_input', message, field);
-  return null;
-}
-
-function rateLimit({ windowMs = 60_000, max = 30 } = {}) {
-  const hits = new Map();
-  return (req, res, next) => {
-    const now = Date.now();
-    const entry = hits.get(req.ip);
-    if (!entry || now - entry.start > windowMs) {
-      hits.set(req.ip, { start: now, count: 1 });
-      return next();
-    }
-    if (++entry.count > max) {
-      res.set('Retry-After', String(Math.ceil((entry.start + windowMs - now) / 1000)));
-      return sendError(
-        res,
-        429,
-        'rate_limited',
-        'Hiciste muchas solicitudes seguidas. Espera un minuto e inténtalo de nuevo.',
-      );
-    }
-    next();
-  };
-}
-
-const asyncRoute = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+import { fromDemoHeader } from './lib/auth.js';
+import { materiaOf, registerCourseRoutes } from './course.js';
+import {
+  asyncRoute,
+  isTeacher,
+  rateLimit,
+  requireTeacher,
+  sendError,
+  validate,
+} from './lib/http.js';
 
 /**
  * Lee `Authorization: Bearer <token>`, lo valida con el servicio de auth y deja el
@@ -61,7 +33,9 @@ function authenticate(auth) {
     try {
       const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
       if (!match) {
-        req.user = auth.anonymous ?? null;
+        // Solo en modo local (sin cuentas): la cuenta de ejemplo elegida en el navegador.
+        const demo = auth.acceptsDemoUser ? fromDemoHeader(req.get('x-demo-user')) : null;
+        req.user = demo ?? auth.anonymous ?? null;
         return next();
       }
       req.user = await auth.verify(match[1]);
@@ -78,19 +52,6 @@ function authenticate(auth) {
       next(error);
     }
   };
-}
-
-const isTeacher = (req) => req.user?.rol === 'docente';
-
-/** Solo deja pasar a docentes: 401 sin sesión, 403 con otro rol. */
-function requireTeacher(req, res, next) {
-  if (!req.user) {
-    return sendError(res, 401, 'unauthenticated', 'Inicia sesión para usar esta función.');
-  }
-  if (!isTeacher(req)) {
-    return sendError(res, 403, 'forbidden', 'Solo los docentes pueden usar esta función.');
-  }
-  next();
 }
 
 export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
@@ -203,6 +164,22 @@ export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
     return true;
   };
 
+  /**
+   * Valida un material y resuelve su materia: la elegida debe existir y, si no se
+   * eligió ninguna, se usa la que tenga el nombre de la asignatura.
+   */
+  async function validateMaterial(req, res) {
+    const input = validate(materialInput, req.body, res);
+    if (!input) return null;
+    const materias = await store.listMaterias();
+    if (input.materiaId && !materias.some((m) => m.id === input.materiaId)) {
+      sendError(res, 400, 'invalid_input', 'Elige una materia de la lista.', 'materiaId');
+      return null;
+    }
+    const materiaId = input.materiaId ?? materiaOf(input, materias);
+    return { ...input, materiaId: materiaId === 'sin-materia' ? null : materiaId };
+  }
+
   app.get(
     '/api/materials',
     asyncRoute(async (_req, res) => res.json({ materials: await store.listMaterials() })),
@@ -211,7 +188,7 @@ export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
     '/api/materials',
     requireTeacher,
     asyncRoute(async (req, res) => {
-      const input = validate(materialInput, req.body, res);
+      const input = await validateMaterial(req, res);
       if (input)
         res.status(201).json(await store.createMaterial(input, { createdBy: req.user.id }));
     }),
@@ -229,7 +206,7 @@ export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
     asyncRoute(async (req, res) => {
       const material = await findMaterial(req, res);
       if (!material) return;
-      const input = validate(materialInput, req.body, res);
+      const input = await validateMaterial(req, res);
       if (!input || imageWithoutAlt(res, material.file?.type, input.fileAlt)) return;
       res.json(await store.updateMaterial(material.id, input));
     }),
@@ -322,6 +299,8 @@ export function createApp({ ai, pictos, store, auth, aiRateLimit } = {}) {
       res.json(saved);
     }),
   );
+
+  registerCourseRoutes(app, { store, ai, aiRateLimit });
 
   app.use('/api', (_req, res) => sendError(res, 404, 'not_found', 'Ruta de la API no encontrada.'));
 

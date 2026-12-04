@@ -72,7 +72,37 @@ function isWebUrl(value) {
 
 const optionalText = (max, message) => z.string().trim().max(max, message).optional().default('');
 
-export const materialInput = z.object({
+export const GRADING_MODES = ['manual', 'ia'];
+export const MATERIA_COLORS = ['azul', 'verde', 'ambar', 'violeta', 'rojo'];
+export const MAX_POINTS = 1000;
+
+const points = (message) =>
+  z.coerce
+    .number({ error: message })
+    .refine(Number.isFinite, message)
+    .min(0, message)
+    .max(MAX_POINTS, `El máximo es ${MAX_POINTS} puntos.`)
+    .transform((n) => Math.round(n * 100) / 100);
+
+const rubricItem = z.object({
+  criterion: z
+    .string({ error: 'Escribe el criterio.' })
+    .trim()
+    .min(2, 'Escribe el criterio (al menos 2 caracteres).')
+    .max(200, 'Cada criterio admite hasta 200 caracteres.'),
+  points: points('Indica los puntos del criterio.').refine(
+    (n) => n > 0,
+    'Cada criterio necesita más de 0 puntos.',
+  ),
+});
+
+/** Fecha opcional: '' o null es «sin fecha»; si no, ISO 8601 con zona horaria. */
+const optionalDate = z.preprocess(
+  (value) => (value === '' || value === undefined ? null : value),
+  z.iso.datetime({ offset: true, error: 'La fecha límite no es válida.' }).nullable(),
+);
+
+const materialFields = z.object({
   title: z
     .string({ error: 'Escribe el título del material.' })
     .trim()
@@ -95,6 +125,92 @@ export const materialInput = z.object({
   ),
   fileAlt: optionalText(300, 'La descripción breve admite hasta 300 caracteres.'),
   fileDescription: optionalText(2000, 'La descripción detallada admite hasta 2000 caracteres.'),
+  // Campos de tarea (docs/tareas-api.md). Solo cuentan en las actividades.
+  materiaId: z.preprocess(
+    (value) => (value === '' || value === undefined ? null : value),
+    z.string().regex(MATERIAL_ID, 'Elige una materia de la lista.').nullable(),
+  ),
+  dueAt: optionalDate,
+  maxPoints: points('Indica la nota máxima.')
+    .refine((n) => n > 0, 'La nota máxima debe ser mayor que 0.')
+    .optional()
+    .default(10),
+  rubric: z
+    .array(rubricItem, { error: 'La rúbrica no tiene el formato esperado.' })
+    .max(10, 'La rúbrica admite hasta 10 criterios.')
+    .optional()
+    .default([]),
+  acceptsSubmissions: z.boolean().optional().default(false),
+  gradingMode: z
+    .enum(GRADING_MODES, { error: 'Elige calificación manual o con sugerencia de la IA.' })
+    .optional()
+    .default('manual'),
+});
+
+/** Con rúbrica, la nota máxima es la suma de sus puntos. Solo las actividades reciben entregas. */
+export const materialInput = materialFields.transform((material) => {
+  const isTask = material.kind === 'Actividad' && material.acceptsSubmissions;
+  const rubric = isTask ? material.rubric : [];
+  return {
+    ...material,
+    acceptsSubmissions: isTask,
+    rubric,
+    dueAt: isTask ? material.dueAt : null,
+    maxPoints: rubric.length
+      ? Math.round(rubric.reduce((sum, item) => sum + item.points, 0) * 100) / 100
+      : material.maxPoints,
+    gradingMode: isTask ? material.gradingMode : 'manual',
+  };
+});
+
+// --- Materias, entregas y calificaciones -------------------------------------
+
+export const materiaInput = z.object({
+  name: z
+    .string({ error: 'Escribe el nombre de la materia.' })
+    .trim()
+    .min(2, 'El nombre necesita al menos 2 caracteres.')
+    .max(80, 'El nombre admite hasta 80 caracteres.'),
+  description: optionalText(400, 'La descripción admite hasta 400 caracteres.'),
+  color: z.enum(MATERIA_COLORS).optional().default('azul'),
+});
+
+export const entregaInput = z.object({
+  text: optionalText(MAX_TEXT, `La respuesta supera ${MAX_TEXT} caracteres.`),
+});
+
+const gradedCriterion = z.object({
+  criterion: z.string().trim().min(1).max(200),
+  points: points('Puntos del criterio no válidos.'),
+  score: points('Escribe la nota de cada criterio.'),
+  comment: optionalText(500, 'Cada comentario de criterio admite hasta 500 caracteres.'),
+});
+
+export const gradeInput = z.object({
+  score: z.preprocess(
+    (value) => (value === '' || value === undefined ? null : value),
+    points('Escribe la nota con un número.').nullable(),
+  ),
+  feedback: optionalText(4000, 'El comentario admite hasta 4000 caracteres.'),
+  criteria: z.array(gradedCriterion).max(10).optional().default([]),
+  source: z.enum(GRADING_MODES).optional().default('manual'),
+  publish: z.boolean().optional().default(false),
+});
+
+export const returnInput = z.object({
+  feedback: z
+    .string({ error: 'Explica qué debe corregir.' })
+    .trim()
+    .min(5, 'Explica en una frase qué debe corregir el estudiante.')
+    .max(4000, 'El comentario admite hasta 4000 caracteres.'),
+});
+
+export const commentInput = z.object({
+  body: z
+    .string({ error: 'Escribe el comentario.' })
+    .trim()
+    .min(1, 'Escribe el comentario.')
+    .max(2000, 'El comentario admite hasta 2000 caracteres.'),
 });
 
 export const adaptationsInput = z.object({
@@ -127,6 +243,12 @@ export const altTextOutput = z.object({
   short: z.string(),
   long: z.string(),
   dataPoints: z.array(z.string()),
+});
+
+export const gradeOutput = z.object({
+  criteria: z.array(z.object({ criterion: z.string(), score: z.number(), comment: z.string() })),
+  score: z.number(),
+  feedback: z.string(),
 });
 
 export function firstIssue(error) {

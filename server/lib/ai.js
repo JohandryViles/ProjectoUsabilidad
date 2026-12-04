@@ -4,7 +4,13 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { prompts } from './prompts.js';
 import { demo } from './demo.js';
-import { altTextOutput, glossaryOutput, plainOutput, summaryOutput } from './schemas.js';
+import {
+  altTextOutput,
+  glossaryOutput,
+  gradeOutput,
+  plainOutput,
+  summaryOutput,
+} from './schemas.js';
 
 export const MODEL = 'claude-opus-5-5';
 
@@ -105,7 +111,11 @@ export function createAiService({ client, gemini, geminiModel = 'gemini-3.1-flas
         max_tokens: 16000,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        output_config: { effort: 'medium', format: betaZodOutputFormat(schema) },
+        // Calificar debe tardar segundos: la consigna y la rúbrica acotan bien la tarea.
+        output_config: {
+          effort: task === 'grade' ? 'low' : 'medium',
+          format: betaZodOutputFormat(schema),
+        },
         system: prompt.system,
         messages: [{ role: 'user', content: content ?? prompt.user(input) }],
       });
@@ -142,8 +152,39 @@ export function createAiService({ client, gemini, geminiModel = 'gemini-3.1-flas
     }
   }
 
+  /**
+   * Nota propuesta para una entrega. Ajusta la respuesta a la rúbrica: mismos criterios,
+   * en el mismo orden, sin pasar de sus puntos, y el total como suma de los criterios.
+   */
+  async function grade(input) {
+    const raw = await run('grade', gradeOutput, input);
+    const clamp = (value, max) =>
+      Math.min(max, Math.max(0, Math.round((Number(value) || 0) * 2) / 2));
+    const criteria = input.rubric.map((item, i) => {
+      const proposed =
+        raw.criteria.find((c) => c.criterion.trim() === item.criterion.trim()) ?? raw.criteria[i];
+      return {
+        criterion: item.criterion,
+        points: item.points,
+        score: clamp(proposed?.score, item.points),
+        comment: proposed?.comment?.trim() ?? '',
+      };
+    });
+    const score = criteria.length
+      ? Math.round(criteria.reduce((sum, c) => sum + c.score, 0) * 100) / 100
+      : clamp(raw.score, input.maxPoints);
+    return {
+      score,
+      criteria,
+      feedback: raw.feedback.trim(),
+      source: raw.source,
+      requiresReview: true,
+    };
+  }
+
   return {
     mode,
+    grade,
     summary: (input) => run('summary', summaryOutput, input),
     glossary: (input) => run('glossary', glossaryOutput, input),
     plain: async (input) => ({ original: input.text, ...(await run('plain', plainOutput, input)) }),

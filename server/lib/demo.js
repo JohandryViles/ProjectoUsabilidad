@@ -84,4 +84,54 @@ export const demo = {
   },
 };
 
+/** Palabras de contenido de un texto, sin tildes, para comparar consigna y entrega. */
+const keywords = (text) =>
+  new Set(
+    words(text.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+      .filter((w) => w.length > 3 && !STOPWORDS.has(w))
+      .map((w) => w.slice(0, 6)),
+  );
+
+const half = (n) => Math.round(n * 2) / 2;
+
+/**
+ * Nota de ejemplo: mide cuánto de la consigna aparece en la entrega y su extensión.
+ * No evalúa de verdad; sirve para probar el recorrido de calificar.
+ */
+demo.grade = ({ instructions, rubric, maxPoints, text }) => {
+  const answer = keywords(text);
+  const coverage = (reference) => {
+    const ref = [...keywords(reference)];
+    if (!ref.length) return 0.5;
+    return ref.filter((w) => answer.has(w)).length / ref.length;
+  };
+  const length = Math.min(1, (text.match(/\S+/g) ?? []).length / 40);
+  const ratio = (reference) => Math.min(1, 0.35 + 0.4 * length + 0.6 * coverage(reference));
+  const criteria = rubric.map((item) => {
+    const r = ratio(`${item.criterion} ${instructions}`);
+    return {
+      criterion: item.criterion,
+      score: half(item.points * r),
+      comment:
+        r > 0.8
+          ? 'Cumple este criterio.'
+          : r > 0.55
+            ? 'Lo cumple en parte; falta un poco más de detalle.'
+            : 'No se ve claro en la entrega.',
+    };
+  });
+  const score = rubric.length
+    ? criteria.reduce((sum, c) => sum + c.score, 0)
+    : half(maxPoints * ratio(instructions));
+  return {
+    criteria,
+    score,
+    feedback: `Modo demo: nota calculada por coincidencia de palabras con la consigna. ${
+      score >= maxPoints * 0.7
+        ? 'La entrega responde a lo que se pedía.'
+        : 'A la entrega le faltan partes de la consigna.'
+    } Revisa y corrige antes de publicar.`,
+  };
+};
+
 export { STOPWORDS };

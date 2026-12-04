@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getAccessToken } from './supabase.js';
+import { getAccessToken, supabase } from './supabase.js';
 
 export class ApiError extends Error {
   constructor(message, { status, code, field } = {}) {
@@ -17,13 +17,52 @@ const OFFLINE =
  * Llama a la API. `body` viaja como JSON; `file` (un File) viaja en bruto con su tipo
  * y su nombre en X-File-Name, para subir archivos sin inflarlos en base64.
  */
-export async function api(path, { method = 'GET', body, file, timeoutMs = 90_000 } = {}) {
+export async function api(path, options = {}) {
+  const res = await request(path, options);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw toApiError(res, data);
+  return data;
+}
+
+/** Como `api`, pero devuelve el cuerpo como Blob (archivos que requieren sesión). */
+export async function apiBlob(path, options = {}) {
+  const res = await request(path, options);
+  if (!res.ok) throw toApiError(res, await res.json().catch(() => null));
+  return res.blob();
+}
+
+function toApiError(res, data) {
+  return new ApiError(data?.error?.message ?? OFFLINE, {
+    status: res.status,
+    code: data?.error?.code,
+    field: data?.error?.field,
+  });
+}
+
+/**
+ * Sin Supabase no hay cuentas reales: la API local acepta la cuenta de ejemplo con la
+ * que se entró en el navegador para poder probar las tareas como estudiante.
+ */
+function demoUserHeader() {
+  if (supabase) return null;
+  try {
+    const user = JSON.parse(localStorage.getItem('incluaula.auth_session') ?? 'null')?.user;
+    if (!user?.id || !user?.rol) return null;
+    return `${user.id}|${user.rol}|${encodeURIComponent(user.nombre ?? '')}`;
+  } catch {
+    return null;
+  }
+}
+
+async function request(path, { method = 'GET', body, file, timeoutMs = 90_000 } = {}) {
   let res;
   const token = await getAccessToken();
+  const demoUser = token ? null : demoUserHeader();
   const headers = {
     ...(body ? { 'Content-Type': 'application/json' } : {}),
     ...(file ? { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(demoUser ? { 'X-Demo-User': demoUser } : {}),
   };
   try {
     res = await fetch(`/api${path}`, {
@@ -39,15 +78,7 @@ export async function api(path, { method = 'GET', body, file, timeoutMs = 90_000
         : OFFLINE,
     );
   }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new ApiError(data?.error?.message ?? OFFLINE, {
-      status: res.status,
-      code: data?.error?.code,
-      field: data?.error?.field,
-    });
-  }
-  return data;
+  return res;
 }
 
 export const fileUrl = (path) => `/api${path}`;
