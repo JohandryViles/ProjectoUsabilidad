@@ -25,9 +25,12 @@ function signInAsStudent() {
 
 describe('frontend accessibility regressions', () => {
   it('keeps the visible brand in its accessible name and hides decorative SVGs', () => {
+    signInAsStudent();
     const { container } = renderApp();
-    const brand = screen.getByRole('link', { name: 'IncluAula IA, inicio' });
-    expect(brand.textContent.replace(/\s+/g, ' ').trim()).toBe('IncluAula IA');
+    // La marca del menú lateral y la de la barra superior (móvil o sin sesión).
+    for (const brand of screen.getAllByRole('link', { name: 'IncluAula IA, inicio' })) {
+      expect(brand.textContent.replace(/\s+/g, ' ').trim()).toBe('IncluAula IA');
+    }
     // El avatar es decorativo: no debe anunciarse como imagen sin información.
     expect(screen.queryByRole('img', { name: 'Espacio de estudiante' })).toBeNull();
     const icons = [...container.querySelectorAll('svg')];
