@@ -1,7 +1,16 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../../api/supabase.js';
 import { preferenciasPorPerfil } from '../../preferences.js';
-import { ArrowRight, Check, Eye, EyeOff, ShieldCheck, UserPlus } from '../../components/icons.jsx';
+import { ArrowLeft } from '../../components/icons.jsx';
+import { ErrorMessage } from '../common.jsx';
+import { PasswordInput } from './IniciarSesion.jsx';
+
+const NECESIDADES = [
+  ['visual', 'Visual', 'Alto contraste, texto grande y lectura en voz alta.'],
+  ['auditiva', 'Auditiva', 'Subtítulos grandes.'],
+  ['cognitiva', 'Cognitiva o del neurodesarrollo', 'Pictogramas, modo lectura y letra legible.'],
+  ['motriz', 'Motriz', 'Foco más visible y cursor grande.'],
+];
 
 export function Registro({ onAuthSuccess, navigate, announce }) {
   const [step, setStep] = useState(1);
@@ -30,6 +39,16 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
   const correoRef = useRef(null);
   const passwordRef = useRef(null);
   const consentimientoRef = useRef(null);
+  const stepHeadingRef = useRef(null);
+  const isTeacher = tipoUsuario === 'profesional';
+  const totalSteps = isTeacher ? 1 : 2;
+
+  // Al cambiar de paso, el foco va al título del paso (WCAG 2.4.3).
+  const stepChanged = useRef(false);
+  useEffect(() => {
+    if (stepChanged.current) stepHeadingRef.current?.focus();
+    stepChanged.current = true;
+  }, [step]);
 
   function validateStep1() {
     const errs = {};
@@ -60,10 +79,11 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
 
   function handleNextStep(e) {
     e.preventDefault();
-    if (validateStep1()) {
-      setErrors({});
-      setStep(2);
-    }
+    if (!validateStep1()) return;
+    setErrors({});
+    // La cuenta docente no tiene paso 2: se crea directamente.
+    if (isTeacher) handleSubmit(e);
+    else setStep(2);
   }
 
   function handleDiscapacidadChange(tipo) {
@@ -211,20 +231,20 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
   return (
     <section className="auth-container" aria-labelledby="registro-title">
       <div className="auth-card">
-        <div className="auth-header">
-          <div className="auth-icon-badge">
-            <UserPlus size={24} />
-          </div>
-          <h2 id="registro-title">Crear tu cuenta en IncluAula</h2>
-          <p>
-            Paso {step} de 2:{' '}
-            {step === 1
-              ? 'Datos personales y rol'
-              : tipoUsuario === 'profesional'
-                ? 'Configuración docente'
-                : 'Perfil de accesibilidad'}
-          </p>
-        </div>
+        <header className="auth-header">
+          <h1 id="registro-title">Crear una cuenta</h1>
+          {totalSteps > 1 && (
+            <div className="auth-steps">
+              <p ref={stepHeadingRef} tabIndex={-1}>
+                Paso {step} de 2 · {step === 1 ? 'Tus datos' : 'Tu accesibilidad'}
+              </p>
+              <div className="auth-progress" aria-hidden="true">
+                <span className="is-done" />
+                <span className={step === 2 ? 'is-done' : ''} />
+              </div>
+            </div>
+          )}
+        </header>
 
         {formError && (
           <div className="auth-alert error" role="alert">
@@ -242,24 +262,42 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
 
         {step === 1 ? (
           <form onSubmit={handleNextStep} noValidate className="auth-form">
+            <fieldset className="field">
+              <legend>¿Cómo usarás IncluAula?</legend>
+              <div className="role-choice">
+                {[
+                  ['con_discapacidad', 'Estudiante', 'Aprendo con los materiales'],
+                  ['profesional', 'Docente', 'Publico materiales y califico'],
+                ].map(([value, label, hint]) => (
+                  <label key={value} className={tipoUsuario === value ? 'selected' : ''}>
+                    <input
+                      type="radio"
+                      name="tipoUsuario"
+                      value={value}
+                      checked={tipoUsuario === value}
+                      onChange={() => setTipoUsuario(value)}
+                    />
+                    <span className="role-label">{label}</span>
+                    <span className="role-hint">{hint}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
             <div className="field">
               <label htmlFor="reg-nombre">Nombre y apellidos</label>
               <input
                 id="reg-nombre"
                 ref={nombreRef}
                 type="text"
+                autoComplete="name"
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 aria-describedby={errors.nombre ? 'error-nombre' : undefined}
                 aria-invalid={errors.nombre ? 'true' : undefined}
-                placeholder="Ej.: Sofía Valdivieso"
                 required
               />
-              {errors.nombre && (
-                <span id="error-nombre" className="field-error" role="alert">
-                  {errors.nombre}
-                </span>
-              )}
+              <ErrorMessage id="error-nombre">{errors.nombre}</ErrorMessage>
             </div>
 
             <div className="field">
@@ -268,208 +306,130 @@ export function Registro({ onAuthSuccess, navigate, announce }) {
                 id="reg-correo"
                 ref={correoRef}
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
                 aria-describedby={errors.correo ? 'error-correo' : undefined}
                 aria-invalid={errors.correo ? 'true' : undefined}
-                placeholder="ejemplo@correo.com"
                 required
               />
-              {errors.correo && (
-                <span id="error-correo" className="field-error" role="alert">
-                  {errors.correo}
-                </span>
-              )}
+              <ErrorMessage id="error-correo">{errors.correo}</ErrorMessage>
             </div>
 
             <div className="field">
               <label htmlFor="reg-password">Contraseña</label>
-              <div className="password-input-wrapper">
-                <input
-                  id="reg-password"
-                  ref={passwordRef}
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-describedby={errors.password ? 'error-password' : 'hint-password'}
-                  aria-invalid={errors.password ? 'true' : undefined}
-                  placeholder="Mínimo 6 caracteres"
-                  required
-                />
-                <button
-                  type="button"
-                  className="password-toggle-btn"
-                  onClick={() => setShowPassword((p) => !p)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  <span>{showPassword ? 'Ocultar' : 'Mostrar'}</span>
-                </button>
-              </div>
-              <small id="hint-password" className="field-hint">
-                Usa al menos 6 caracteres.
-              </small>
-              {errors.password && (
-                <span id="error-password" className="field-error" role="alert">
-                  {errors.password}
-                </span>
-              )}
+              <p id="hint-password" className="field-hint">
+                Al menos 6 caracteres.
+              </p>
+              <PasswordInput
+                id="reg-password"
+                inputRef={passwordRef}
+                autoComplete="new-password"
+                value={password}
+                onChange={setPassword}
+                shown={showPassword}
+                onToggle={() => setShowPassword((p) => !p)}
+                describedBy={['hint-password', errors.password ? 'error-password' : '']
+                  .filter(Boolean)
+                  .join(' ')}
+                invalid={Boolean(errors.password)}
+              />
+              <ErrorMessage id="error-password">{errors.password}</ErrorMessage>
             </div>
 
-            <fieldset className="field">
-              <legend>Tipo de usuario</legend>
-              <div className="radio-group" role="radiogroup">
-                <label
-                  className={`radio-label ${tipoUsuario === 'con_discapacidad' ? 'selected' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="tipoUsuario"
-                    value="con_discapacidad"
-                    checked={tipoUsuario === 'con_discapacidad'}
-                    onChange={() => setTipoUsuario('con_discapacidad')}
-                  />
-                  <span>Persona con discapacidad</span>
-                </label>
-                <label className={`radio-label ${tipoUsuario === 'profesional' ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="tipoUsuario"
-                    value="profesional"
-                    checked={tipoUsuario === 'profesional'}
-                    onChange={() => setTipoUsuario('profesional')}
-                  />
-                  <span>Profesional / docente</span>
-                </label>
-              </div>
-              <small className="field-hint">
-                Si eliges Profesional / docente, tu cuenta tendrá acceso a las herramientas para
-                docentes.
-              </small>
-            </fieldset>
-
-            <div className="form-actions">
-              <button type="submit" className="button primary full-width">
-                Continuar al paso 2 <ArrowRight size={18} />
-              </button>
-            </div>
-
-            <p className="auth-footer-text">
-              ¿Ya tienes cuenta?{' '}
-              <button type="button" className="text-link" onClick={() => navigate('login')}>
-                Inicia sesión aquí
-              </button>
-            </p>
+            <button
+              type="submit"
+              className="button primary full-width"
+              disabled={submitting || registrationPending}
+            >
+              {isTeacher ? (submitting ? 'Creando cuenta…' : 'Crear mi cuenta') : 'Continuar'}
+            </button>
           </form>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="auth-form">
-            {tipoUsuario === 'profesional' ? (
-              <fieldset className="field">
-                <legend>Configuración de la cuenta docente</legend>
-                <p className="field-intro">
-                  Tu cuenta tendrá acceso a las herramientas para docentes y empezará con las
-                  preferencias estándar. Puedes ajustar las opciones de accesibilidad después desde
-                  el menú de preferencias.
-                </p>
-              </fieldset>
-            ) : (
-              <>
-                <fieldset className="field">
-                  <legend>
-                    Información de accesibilidad <span className="optional-tag">(opcional)</span>
-                  </legend>
-                  <p className="field-intro">
-                    Selecciona las opciones que apliquen para que IncluAula adapte la interfaz
-                    automáticamente a tus necesidades:
-                  </p>
-
-                  <div className="checkbox-group">
-                    {[
-                      [
-                        'visual',
-                        'Discapacidad visual (activa alto contraste, tamaño 150%, lectura en voz alta y cursor grande)',
-                      ],
-                      ['auditiva', 'Discapacidad auditiva (activa subtítulos grandes por defecto)'],
-                      [
-                        'cognitiva',
-                        'Discapacidad cognitiva o del neurodesarrollo (activa pictogramas, modo lectura y letra legible)',
-                      ],
-                      ['motriz', 'Discapacidad motriz (activa foco reforzado y cursor grande)'],
-                    ].map(([tipo, desc]) => (
-                      <label key={tipo} className="checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={discapacidades.includes(tipo)}
-                          onChange={() => handleDiscapacidadChange(tipo)}
-                          disabled={prefieroNoDecir}
-                        />
-                        <span>{desc}</span>
-                      </label>
-                    ))}
-
-                    <label className="checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={prefieroNoDecir}
-                        onChange={handlePrefieroNoDecirChange}
-                      />
-                      <span>Prefiero no decirlo (usará la configuración estándar)</span>
-                    </label>
-                  </div>
-                </fieldset>
-              </>
-            )}
-
-            {tipoUsuario !== 'profesional' && (
-              <div className="consent-block">
-                <div className="consent-icon">
-                  <ShieldCheck size={20} />
-                </div>
-                <div className="consent-text">
-                  <label className="checkbox-label consent-checkbox">
+            <fieldset className="field">
+              <legend>
+                ¿Necesitas algún apoyo? <span className="optional-tag">(opcional)</span>
+              </legend>
+              <p className="field-hint">
+                Ajustamos la interfaz por ti. Puedes cambiarlo cuando quieras en Accesibilidad.
+              </p>
+              <div className="checkbox-group">
+                {NECESIDADES.map(([tipo, label, desc]) => (
+                  <label key={tipo} className="checkbox-label">
                     <input
-                      id="reg-consentimiento"
-                      ref={consentimientoRef}
                       type="checkbox"
-                      checked={consentimiento}
-                      onChange={(e) => setConsentimiento(e.target.checked)}
-                      aria-describedby={errors.consentimiento ? 'error-consentimiento' : undefined}
-                      aria-invalid={errors.consentimiento ? 'true' : undefined}
-                      required
+                      checked={discapacidades.includes(tipo)}
+                      onChange={() => handleDiscapacidadChange(tipo)}
+                      disabled={prefieroNoDecir}
+                      aria-describedby={`necesidad-${tipo}`}
                     />
                     <span>
-                      Consiento el tratamiento de mis datos de accesibilidad para personalizar la
-                      interfaz. Puedo cambiar mis preferencias en cualquier momento desde el menú de
-                      accesibilidad.
+                      <span className="check-title">{label}</span>
+                      <span id={`necesidad-${tipo}`} className="check-hint">
+                        {desc}
+                      </span>
                     </span>
                   </label>
-                  {errors.consentimiento && (
-                    <span id="error-consentimiento" className="field-error" role="alert">
-                      {errors.consentimiento}
-                    </span>
-                  )}
-                </div>
+                ))}
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={prefieroNoDecir}
+                    onChange={handlePrefieroNoDecirChange}
+                  />
+                  <span className="check-title">Prefiero no decirlo</span>
+                </label>
               </div>
-            )}
+            </fieldset>
 
-            <div className="form-actions dual-actions">
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => setStep(1)}
-                disabled={submitting}
-              >
-                Volver al paso 1
-              </button>
-              <button
-                type="submit"
-                className="button primary"
-                disabled={submitting || registrationPending}
-              >
-                {submitting ? 'Creando cuenta…' : 'Crear mi cuenta'} <Check size={18} />
-              </button>
+            <div className="field">
+              <label className="consent-checkbox">
+                <input
+                  id="reg-consentimiento"
+                  ref={consentimientoRef}
+                  type="checkbox"
+                  checked={consentimiento}
+                  onChange={(e) => setConsentimiento(e.target.checked)}
+                  aria-describedby={errors.consentimiento ? 'error-consentimiento' : undefined}
+                  aria-invalid={errors.consentimiento ? 'true' : undefined}
+                  required
+                />
+                <span>
+                  Consiento el tratamiento de mis datos de accesibilidad para adaptar la interfaz.
+                </span>
+              </label>
+              <ErrorMessage id="error-consentimiento">{errors.consentimiento}</ErrorMessage>
             </div>
+
+            <button
+              type="submit"
+              className="button primary full-width"
+              disabled={submitting || registrationPending}
+            >
+              {submitting ? 'Creando cuenta…' : 'Crear mi cuenta'}
+            </button>
+            <button
+              type="button"
+              className="text-button back-button"
+              onClick={() => setStep(1)}
+              disabled={submitting}
+            >
+              <ArrowLeft size={16} /> Volver
+            </button>
           </form>
+        )}
+
+        {step === 1 && (
+          <p className="auth-footer-text">
+            ¿Ya tienes cuenta?{' '}
+            <button type="button" className="text-link" onClick={() => navigate('login')}>
+              Iniciar sesión
+            </button>
+          </p>
         )}
       </div>
     </section>

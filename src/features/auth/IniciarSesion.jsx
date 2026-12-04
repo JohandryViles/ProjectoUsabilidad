@@ -2,15 +2,8 @@ import { useState, useRef } from 'react';
 import { supabase } from '../../api/supabase.js';
 import { DEMO_ACCOUNTS } from './demoAccounts.js';
 import { preferenciasPorPerfil } from '../../preferences.js';
-import {
-  ArrowRight,
-  Check,
-  Eye,
-  EyeOff,
-  LogIn,
-  Sparkles,
-  UserPlus,
-} from '../../components/icons.jsx';
+import { Eye, EyeOff } from '../../components/icons.jsx';
+import { ErrorMessage } from '../common.jsx';
 
 export function IniciarSesion({ onAuthSuccess, navigate, announce }) {
   const [correo, setCorreo] = useState('');
@@ -168,13 +161,10 @@ export function IniciarSesion({ onAuthSuccess, navigate, announce }) {
   return (
     <section className="auth-container" aria-labelledby="login-title">
       <div className="auth-card">
-        <div className="auth-header">
-          <div className="auth-icon-badge">
-            <LogIn size={24} />
-          </div>
-          <h2 id="login-title">Iniciar sesión</h2>
-          <p>Ingresa a tu cuenta para cargar tu perfil de accesibilidad y tus materiales.</p>
-        </div>
+        <header className="auth-header">
+          <h1 id="login-title">Iniciar sesión</h1>
+          <p>Entra para recuperar tus ajustes de accesibilidad y tus clases.</p>
+        </header>
 
         {authError && (
           <div className="auth-alert error" role="alert">
@@ -189,80 +179,54 @@ export function IniciarSesion({ onAuthSuccess, navigate, announce }) {
               id="login-correo"
               ref={correoRef}
               type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               aria-describedby={errors.correo ? 'error-login-correo' : undefined}
               aria-invalid={errors.correo ? 'true' : undefined}
-              placeholder="ejemplo@correo.com"
               required
             />
-            {errors.correo && (
-              <span id="error-login-correo" className="field-error" role="alert">
-                {errors.correo}
-              </span>
-            )}
+            <ErrorMessage id="error-login-correo">{errors.correo}</ErrorMessage>
           </div>
 
           <div className="field">
             <label htmlFor="login-password">Contraseña</label>
-            <div className="password-input-wrapper">
-              <input
-                id="login-password"
-                ref={passwordRef}
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-describedby={errors.password ? 'error-login-password' : undefined}
-                aria-invalid={errors.password ? 'true' : undefined}
-                placeholder="Tu contraseña"
-                required
-              />
-              <button
-                type="button"
-                className="password-toggle-btn"
-                onClick={() => setShowPassword((p) => !p)}
-                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                <span>{showPassword ? 'Ocultar' : 'Mostrar'}</span>
-              </button>
-            </div>
-            {errors.password && (
-              <span id="error-login-password" className="field-error" role="alert">
-                {errors.password}
-              </span>
-            )}
+            <PasswordInput
+              id="login-password"
+              inputRef={passwordRef}
+              autoComplete="current-password"
+              value={password}
+              onChange={setPassword}
+              shown={showPassword}
+              onToggle={() => setShowPassword((p) => !p)}
+              describedBy={errors.password ? 'error-login-password' : undefined}
+              invalid={Boolean(errors.password)}
+            />
+            <ErrorMessage id="error-login-password">{errors.password}</ErrorMessage>
           </div>
 
-          <div className="form-actions">
-            <button type="submit" className="button primary full-width" disabled={loading}>
-              {loading ? 'Iniciando sesión…' : 'Iniciar sesión'} <ArrowRight size={18} />
-            </button>
-          </div>
-
-          <p className="auth-footer-text">
-            ¿No tienes cuenta?{' '}
-            <button type="button" className="text-link" onClick={() => navigate('register')}>
-              Regístrate aquí
-            </button>
-          </p>
+          <button type="submit" className="button primary full-width" disabled={loading}>
+            {loading ? 'Entrando…' : 'Iniciar sesión'}
+          </button>
         </form>
 
+        <p className="auth-footer-text">
+          ¿No tienes cuenta?{' '}
+          <button type="button" className="text-link" onClick={() => navigate('register')}>
+            Crear una cuenta
+          </button>
+        </p>
+
         {!supabase && (
-          <div className="demo-accounts-section">
-            <div className="demo-heading">
-              <Sparkles size={16} />
-              <h3>O entra con una de las 5 cuentas de prueba:</h3>
-            </div>
+          <details className="demo-accounts-section">
+            <summary>Probar con una cuenta de ejemplo</summary>
             <p className="demo-subtext">
-              Al pulsar cualquiera de ellas, la interfaz se adapta de inmediato a las
-              recomendaciones de ese perfil:
+              La interfaz se adapta a las recomendaciones de cada perfil.
             </p>
-            <div
-              className="demo-grid"
-              role="group"
-              aria-label="Cuentas de demostración de accesibilidad"
-            >
+            <div className="demo-grid" role="group" aria-label="Cuentas de ejemplo">
               {DEMO_ACCOUNTS.map((acc) => (
                 <button
                   key={acc.id}
@@ -270,17 +234,51 @@ export function IniciarSesion({ onAuthSuccess, navigate, announce }) {
                   className="demo-account-btn"
                   onClick={() => loginDemoAccount(acc)}
                 >
-                  <div className="demo-btn-main">
-                    <strong>{acc.nombre}</strong>
-                    <span className="demo-role-badge">{acc.shortLabel}</span>
-                  </div>
-                  <span className="demo-desc">{acc.label}</span>
+                  <strong>{acc.shortLabel}</strong>
+                  <span className="demo-desc">{acc.nombre}</span>
                 </button>
               ))}
             </div>
-          </div>
+          </details>
         )}
       </div>
     </section>
+  );
+}
+
+/** Contraseña con botón para mostrarla (solo icono, con nombre accesible). */
+export function PasswordInput({
+  id,
+  inputRef,
+  value,
+  onChange,
+  shown,
+  onToggle,
+  autoComplete,
+  describedBy,
+  invalid,
+}) {
+  return (
+    <div className="password-input-wrapper">
+      <input
+        id={id}
+        ref={inputRef}
+        type={shown ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={describedBy}
+        aria-invalid={invalid ? 'true' : undefined}
+        required
+      />
+      <button
+        type="button"
+        className="password-toggle-btn"
+        onClick={onToggle}
+        aria-label={shown ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      >
+        {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
   );
 }

@@ -168,4 +168,23 @@ describe('axe accessibility audit', () => {
     }
     localStorage.removeItem('incluaula.course-demo-on.v1');
   }, 20000);
+
+  it('checks the sign-in and sign-up forms without a session', async () => {
+    for (const [hash, ready] of [
+      ['#/ingresar', () => screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })],
+      ['#/registro', () => screen.findByRole('heading', { level: 1, name: 'Crear una cuenta' })],
+    ]) {
+      localStorage.clear();
+      window.history.replaceState(null, '', `/${hash}`);
+      const view = render(
+        <LazyMotion features={domAnimation} strict>
+          <App />
+        </LazyMotion>,
+      );
+      await ready();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      await expectNoAxeViolations();
+      view.unmount();
+    }
+  });
 });

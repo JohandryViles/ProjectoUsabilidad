@@ -447,7 +447,7 @@ export default function App() {
         <Topbar setModal={setModal} user={user} onLogout={handleLogout} page={page} />
         {user && <MobileNav nav={nav} page={page} setModal={setModal} />}
         <main id="main" tabIndex={-1} ref={mainRef}>
-          {page !== 'material' && heading && (
+          {!['material', 'register', 'login'].includes(page) && heading && (
             <div className="page-heading">
               <div>
                 <h1>{heading.title}</h1>

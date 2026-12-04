@@ -2282,72 +2282,86 @@ span.progress-error {
    -------------------------------------------------------------------------- */
 .auth-container {
   display: flex;
-  justify-content: flex-start;
-  padding-bottom: var(--s-7);
+  justify-content: center;
+  padding: var(--s-4) 0 var(--s-7);
 }
 .auth-card {
   width: 100%;
-  max-width: 600px;
-  padding: var(--s-6) var(--s-6);
+  max-width: 420px;
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-6);
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
 }
 .auth-header {
-  margin-bottom: var(--s-5);
+  display: grid;
+  gap: var(--s-2);
 }
-.auth-icon-badge {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: var(--s-3);
-  border-radius: var(--r-md);
-  background: var(--surface-soft);
-  color: var(--primary);
-}
-.auth-header h2 {
-  margin-bottom: 6px;
+.auth-header h1 {
+  margin: 0;
   font-size: var(--t-h2);
 }
-.auth-header p,
-.auth-footer-text,
-.field-intro,
-.demo-subtext {
+.auth-header p {
+  margin: 0;
   color: var(--muted);
+  font-size: var(--t-ui);
+}
+.auth-steps {
+  display: grid;
+  gap: var(--s-2);
+}
+.auth-steps p {
+  font-weight: 600;
+  color: var(--text);
+}
+.auth-progress {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-1);
+}
+.auth-progress span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-soft);
+}
+.auth-progress span.is-done {
+  background: var(--primary);
 }
 .auth-alert {
-  margin-bottom: var(--s-5);
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-md);
   font-size: var(--t-ui);
+  border-left: 3px solid var(--text);
+  background: var(--surface-soft);
+  color: var(--text);
 }
 .auth-alert.error {
-  background: #fef2f2;
-  border: 1px solid #b91c1c;
-  color: #7f1d1d;
-}
-.auth-alert.success {
-  background: var(--surface-soft);
-  border: 1px solid var(--hairline);
-  color: var(--text);
+  font-weight: 600;
 }
 .auth-form {
   display: grid;
-  gap: var(--s-5);
+  gap: var(--s-4);
 }
-.auth-form .field label,
+.auth-form .field {
+  gap: 6px;
+}
+.auth-form .field > label,
 .auth-form .field legend {
   font-size: var(--t-ui);
   font-weight: 600;
   color: var(--text);
+}
+.auth-form .field legend {
+  margin-bottom: var(--s-2);
 }
 .auth-form .field input[type='text'],
 .auth-form .field input[type='email'],
 .auth-form .field input[type='password'] {
   width: 100%;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--control-border);
   border-radius: var(--r-sm);
   background: var(--surface);
@@ -2360,22 +2374,20 @@ span.progress-error {
   align-items: center;
 }
 .password-input-wrapper input {
-  padding-right: 110px !important;
+  padding-right: 52px !important;
 }
 .password-toggle-btn {
   position: absolute;
-  right: 4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 10px;
+  right: 2px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
   border-radius: var(--r-sm);
-  color: var(--primary);
-  font-size: var(--t-small);
-  font-weight: 600;
+  color: var(--muted);
 }
 .password-toggle-btn:hover {
+  color: var(--text);
   background: var(--surface-soft);
 }
 .optional-tag {
@@ -2383,135 +2395,121 @@ span.progress-error {
   font-size: var(--t-small);
   color: var(--muted);
 }
-.radio-group {
+.role-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--s-2);
 }
-.radio-label,
-.checkbox-label {
-  display: flex;
-  gap: var(--s-3);
-  padding: var(--s-3) 14px;
+.role-choice label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3);
   border: 1px solid var(--control-border);
   border-radius: var(--r-md);
   background: var(--surface);
+  cursor: pointer;
+}
+.role-choice label.selected {
+  border: 2px solid var(--primary);
+  padding: calc(var(--s-3) - 1px);
+  background: var(--surface-soft);
+}
+.role-choice label:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.role-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.role-label {
+  font-weight: 700;
+}
+.role-hint,
+.check-hint {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.checkbox-group {
+  display: grid;
+  gap: var(--s-1);
+}
+.checkbox-label,
+.consent-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
   font-size: var(--t-ui);
   line-height: 1.45;
   cursor: pointer;
 }
-.radio-label {
-  align-items: center;
-  font-weight: 500;
-}
-.checkbox-label {
-  align-items: flex-start;
-}
-.radio-label.selected {
-  border-color: var(--primary);
-  background: var(--surface-soft);
-  box-shadow: inset 3px 0 0 var(--primary);
-  font-weight: 600;
-}
-.checkbox-group {
-  display: grid;
-  gap: 10px;
-}
-.checkbox-label input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  margin-top: 3px;
+.checkbox-label input[type='checkbox'],
+.consent-checkbox input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
   accent-color: var(--primary);
 }
-.consent-block {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s-3);
-  padding: 14px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--r-md);
-  background: var(--surface-soft);
+.check-title {
+  font-weight: 600;
 }
-.consent-icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--primary);
-}
-.consent-checkbox {
-  padding: 0;
-  border: none;
-  background: none;
-}
-.form-actions {
-  margin-top: 10px;
-}
-.form-actions.dual-actions {
-  display: flex;
-  gap: var(--s-3);
-  justify-content: space-between;
-}
-.form-actions.dual-actions .button {
-  flex: 1;
+.auth-form .back-button {
+  justify-self: center;
 }
 .auth-footer-text {
-  margin-top: 14px;
+  margin: 0;
+  text-align: center;
   font-size: var(--t-ui);
+  color: var(--muted);
 }
 .demo-accounts-section {
-  margin-top: var(--s-6);
-  padding-top: var(--s-5);
-  border-top: 1px dashed var(--control-border);
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--hairline);
 }
-.demo-heading {
-  display: flex;
+.demo-accounts-section summary {
+  justify-self: center;
+  min-height: 44px;
+  display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
-  margin-bottom: 6px;
-  color: var(--text);
-}
-.demo-heading h3 {
-  font-size: var(--t-h3);
+  font-size: var(--t-ui);
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
 }
 .demo-subtext {
-  margin-bottom: 14px;
-  font-size: var(--t-ui);
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--muted);
 }
 .demo-grid {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
   gap: var(--s-2);
 }
 .demo-account-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 10px 14px;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-3);
   border: 1px solid var(--control-border);
   border-radius: var(--r-md);
   background: var(--surface);
   text-align: left;
-  transition: background-color var(--m-out) var(--ease);
+  font-size: var(--t-ui);
 }
 .demo-account-btn:hover {
   background: var(--surface-soft);
   border-color: var(--primary);
 }
-.demo-btn-main {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  width: 100%;
-  font-size: var(--t-ui);
-  font-weight: 600;
-}
-.demo-role-badge {
-  padding: 1px 6px;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  font-size: var(--t-label);
-  font-weight: 600;
-}
 .demo-desc {
-  margin-top: 2px;
   font-size: var(--t-small);
   color: var(--muted);
 }
@@ -2887,6 +2885,9 @@ span.progress-error {
   .auth-card {
     padding: var(--s-5) var(--s-4);
   }
+  .role-choice {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 540px) {
   .preferences-trigger .shortcut-badge,
@@ -2932,12 +2933,6 @@ span.progress-error {
   }
   .key-row > span {
     text-align: left;
-  }
-  .radio-group {
-    grid-template-columns: 1fr;
-  }
-  .form-actions.dual-actions {
-    flex-direction: column;
   }
   .help-content,
   .dialog-heading,
