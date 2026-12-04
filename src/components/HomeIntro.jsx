@@ -1,22 +1,68 @@
-import { ArrowRight, Contrast, FilePlus2, Keyboard, Library, Type } from './icons.jsx';
+import {
+  ArrowRight,
+  BookA,
+  Captions,
+  Check,
+  ClipboardCheck,
+  Contrast,
+  FilePlus2,
+  FileText,
+  GraduationCap,
+  Keyboard,
+  Library,
+  ScrollText,
+  Shapes,
+  Type,
+  Volume2,
+} from './icons.jsx';
 import { TEXT_SIZES } from '../preferences.js';
 import { PAGE_HASH } from '../hooks/useNavigation.js';
 
 const SIZE_NAMES = { 100: 'normal', 112: 'grande', 125: 'muy grande', 150: 'extra grande' };
 
-const WHAT_YOU_GET = [
+const STEPS = [
+  ['El docente sube su material', 'Un PDF, una imagen, un video o un texto, dentro de su materia.'],
   [
-    'Estudiantes',
-    'El material de cada clase con su transcripción, un resumen en lenguaje claro, glosario, lectura fácil y pictogramas, solo cuando el docente los ha revisado.',
+    'La IA prepara los apoyos',
+    'Resumen claro, glosario, lectura fácil, pictogramas y transcripción.',
   ],
-  [
-    'Docentes',
-    'Suben un PDF, una imagen, un video o un texto. La IA propone los apoyos y el docente los corrige y publica con una sola confirmación.',
-  ],
-  [
-    'Ajustes',
-    'Tres temas de color, cuatro tamaños de texto, letra más legible, guía de lectura, lectura en voz alta y subtítulos grandes.',
-  ],
+  ['El docente revisa y publica', 'Nada llega al estudiante sin su confirmación.'],
+  ['El estudiante aprende y entrega', 'Recibe su nota con comentarios y puede responder.'],
+];
+
+const ROLES = [
+  {
+    id: 'role-students',
+    title: 'Para estudiantes',
+    icon: GraduationCap,
+    items: [
+      'Tus materias con las tareas pendientes y su fecha límite.',
+      'Cada material con los apoyos que necesitas.',
+      'Entregas en texto o con una foto de tu trabajo.',
+      'Tu nota con el desglose de la rúbrica y los comentarios.',
+    ],
+  },
+  {
+    id: 'role-teachers',
+    title: 'Para docentes',
+    icon: ClipboardCheck,
+    items: [
+      'Apoyos de accesibilidad generados en segundos.',
+      'Tareas con fecha límite y rúbrica.',
+      'Calificación manual o con una propuesta de la IA que tú revisas.',
+      'Libro de calificaciones por materia, exportable a CSV.',
+    ],
+  },
+];
+
+const SUPPORTS = [
+  [ScrollText, 'Transcripción'],
+  [FileText, 'Resumen claro'],
+  [BookA, 'Glosario'],
+  [Type, 'Lectura fácil'],
+  [Shapes, 'Pictogramas'],
+  [Captions, 'Subtítulos'],
+  [Volume2, 'Lectura en voz alta'],
 ];
 
 /** Inicio: presentación sin sesión; con sesión, accesos directos según el rol. */
@@ -24,7 +70,7 @@ export function HomeIntro({ prefs, navigate, update, setModal, user }) {
   return (
     <>
       {!user && (
-        <section className="intro" aria-label="Qué es IncluAula">
+        <div className="intro">
           <div className="intro-actions">
             <button className="button primary" onClick={() => navigate('register')}>
               Crear cuenta <ArrowRight size={18} />
@@ -33,15 +79,47 @@ export function HomeIntro({ prefs, navigate, update, setModal, user }) {
               Iniciar sesión
             </button>
           </div>
-          <dl className="intro-list">
-            {WHAT_YOU_GET.map(([term, text]) => (
-              <div key={term}>
-                <dt>{term}</dt>
-                <dd>{text}</dd>
-              </div>
+
+          <section className="intro-block" aria-labelledby="how-title">
+            <h2 id="how-title">Cómo funciona</h2>
+            <ol className="how-steps">
+              {STEPS.map(([title, text]) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <div className="intro-roles">
+            {ROLES.map(({ id, title, icon: Icon, items }) => (
+              <section key={id} className="intro-role" aria-labelledby={id}>
+                <h2 id={id}>
+                  <Icon size={20} /> {title}
+                </h2>
+                <ul>
+                  {items.map((item) => (
+                    <li key={item}>
+                      <Check size={16} /> <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </dl>
-        </section>
+          </div>
+
+          <section className="intro-block" aria-labelledby="supports-title">
+            <h2 id="supports-title">Apoyos de cada material</h2>
+            <ul className="support-chips">
+              {SUPPORTS.map(([Icon, label]) => (
+                <li key={label}>
+                  <Icon size={16} /> {label}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       )}
 
       {user?.rol === 'docente' && (

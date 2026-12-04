@@ -169,8 +169,16 @@ describe('axe accessibility audit', () => {
     localStorage.removeItem('incluaula.course-demo-on.v1');
   }, 20000);
 
-  it('checks the sign-in and sign-up forms without a session', async () => {
+  it('checks the home page and the sign-in and sign-up forms without a session', async () => {
     for (const [hash, ready] of [
+      [
+        '#/inicio',
+        () =>
+          screen.findByRole('heading', {
+            level: 1,
+            name: 'Clases que se adaptan a cada estudiante',
+          }),
+      ],
       ['#/ingresar', () => screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })],
       ['#/registro', () => screen.findByRole('heading', { level: 1, name: 'Crear una cuenta' })],
     ]) {
