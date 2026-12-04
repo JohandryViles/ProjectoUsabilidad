@@ -141,4 +141,31 @@ describe('axe accessibility audit', () => {
     await screen.findByRole('dialog', { name: 'Preferencias de accesibilidad' });
     await expectNoAxeViolations();
   });
+
+  it('checks the subject, task, submissions, grading and gradebook pages', async () => {
+    localStorage.removeItem('incluaula.course-demo.v1');
+    localStorage.setItem('incluaula.course-demo-on.v1', 'true');
+    const pages = [
+      ['#/materias', 'estudiante', () => screen.findByRole('list', { name: 'Materias' })],
+      ['#/pendientes', 'estudiante', () => screen.findByRole('heading', { name: /^Esta semana/ })],
+      ['#/materia/ciencias-naturales', 'estudiante', () => screen.findByRole('tablist')],
+      ['#/tarea/demo-cadena', 'estudiante', () => screen.findByText('Enviar comentario')],
+      ['#/tarea/geometria', 'estudiante', () => screen.findByLabelText('Tu respuesta')],
+      ['#/materia/matematicas', 'docente', () => screen.findByRole('table')],
+      ['#/tarea/geometria/entregas', 'docente', () => screen.findByRole('table')],
+      [
+        '#/calificar/demo-e-final',
+        'docente',
+        () => screen.findByLabelText('Comentario para el estudiante'),
+      ],
+      ['#/materia/ciencias-naturales/calificaciones', 'docente', () => screen.findByRole('table')],
+    ];
+    for (const [hash, role, ready] of pages) {
+      const view = renderApp(hash, role);
+      await ready();
+      await expectNoAxeViolations();
+      view.unmount();
+    }
+    localStorage.removeItem('incluaula.course-demo-on.v1');
+  }, 20000);
 });

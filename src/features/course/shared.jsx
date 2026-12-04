@@ -7,6 +7,8 @@ import {
   CircleDashed,
   Clock,
   FileText,
+  FlaskConical,
+  RotateCcw,
   MessageSquare,
   Send,
   Undo2,
@@ -18,6 +20,63 @@ import { ErrorMessage } from '../common.jsx';
 // ejemplo lo sustituye por datos locales con la misma interfaz.
 export const CourseContext = createContext(courseApi);
 export const useCourse = () => useContext(CourseContext);
+
+/** Interruptor del modo «Datos de ejemplo» (lo provee App). */
+export const DemoModeContext = createContext({
+  enabled: false,
+  setEnabled: () => {},
+  reset: () => {},
+});
+
+/**
+ * Activa los datos de ejemplo: las páginas de tareas funcionan sin servidor, con una
+ * entrega en cada estado. Lo que se haga queda solo en este navegador.
+ */
+export function DemoToggle({ announce = () => {} }) {
+  const { enabled, setEnabled, reset } = useContext(DemoModeContext);
+  const id = useId();
+  return (
+    <div className={`demo-toggle ${enabled ? 'is-on' : ''}`}>
+      <div className="switch-row">
+        <FlaskConical size={20} />
+        <div>
+          <span id={`${id}-label`}>Datos de ejemplo</span>
+          <p id={`${id}-description`}>
+            {enabled
+              ? 'Estás viendo tareas y entregas de ejemplo. Lo que hagas se guarda solo en este navegador.'
+              : 'Prueba las tareas, las entregas y la calificación sin servidor.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="switch"
+          role="switch"
+          aria-checked={enabled}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-description`}
+          onClick={() => {
+            setEnabled(!enabled);
+            announce(enabled ? 'Datos reales.' : 'Datos de ejemplo activados.');
+          }}
+        >
+          <span />
+        </button>
+      </div>
+      {enabled && (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => {
+            reset();
+            announce('Ejemplos restablecidos.');
+          }}
+        >
+          <RotateCcw size={16} /> Restablecer los ejemplos
+        </button>
+      )}
+    </div>
+  );
+}
 
 /**
  * Carga datos de forma asíncrona. `state`: 'loading' | 'ready' | 'error'.
@@ -59,15 +118,27 @@ export function Loading({ children = 'Cargando…' }) {
 }
 
 export function LoadError({ error, onRetry }) {
+  const demoMode = useContext(DemoModeContext);
   return (
     <div className="empty-state">
       <h2>No se pudo cargar</h2>
       <p>{error}</p>
-      {onRetry && (
-        <button type="button" className="button primary" onClick={onRetry}>
-          Intentar de nuevo
-        </button>
-      )}
+      <div className="step-actions">
+        {onRetry && (
+          <button type="button" className="button primary" onClick={onRetry}>
+            Intentar de nuevo
+          </button>
+        )}
+        {!demoMode.enabled && (
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => demoMode.setEnabled(true)}
+          >
+            Usar datos de ejemplo
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -33,6 +33,7 @@ export const EyeOff = decorativeIcon(Lucide.EyeOff);
 export const FilePlus2 = decorativeIcon(Lucide.FilePlus2);
 export const FileText = decorativeIcon(Lucide.FileText);
 export const FileUp = decorativeIcon(Lucide.FileUp);
+export const FlaskConical = decorativeIcon(Lucide.FlaskConical);
 export const GraduationCap = decorativeIcon(Lucide.GraduationCap);
 export const Heart = decorativeIcon(Lucide.Heart);
 export const Home = decorativeIcon(Lucide.Home);
