@@ -1,8 +1,17 @@
 import { useEffect, useId, useState } from 'react';
 import { api } from '../api/client.js';
-import { ArrowLeft, Eye, FilePlus2, Pencil, Trash2 } from '../components/icons.jsx';
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  Eye,
+  FilePlus2,
+  Pencil,
+  Send,
+  Trash2,
+} from '../components/icons.jsx';
 import { exampleMaterials, formatDate, materialFormat } from '../data/materials.js';
-import { PAGE_HASH, prepareHash } from '../hooks/useNavigation.js';
+import { PAGE_HASH, prepareHash, submissionsHash, taskHash } from '../hooks/useNavigation.js';
+import { DueDate } from './course/shared.jsx';
 import { ApprovedTranscript } from './ApprovedTranscript.jsx';
 import { ErrorMessage } from './common.jsx';
 import { AdaptationsView, useAdaptations, useGlossaryTerms } from './MaterialAdaptations.jsx';
@@ -164,6 +173,28 @@ export function MaterialPage({
       )}
       {loaded.offline && (
         <p className="preview-note">Sin conexión con el servidor: se muestra la copia local.</p>
+      )}
+
+      {material.acceptsSubmissions && !teacherView && (
+        <div className="task-callout">
+          <p>
+            <strong>Esta actividad es una tarea.</strong> <DueDate dueAt={material.dueAt} />
+          </p>
+          <a className="button primary" href={taskHash(material.id)}>
+            <Send size={16} /> Ir a la tarea para entregarla
+          </a>
+        </div>
+      )}
+
+      {teacherView && material.acceptsSubmissions && (
+        <div className="task-callout">
+          <p>
+            <strong>Tarea con entregas.</strong> <DueDate dueAt={material.dueAt} done />
+          </p>
+          <a className="button primary" href={submissionsHash(material.id)}>
+            <ClipboardCheck size={16} /> Ver y calificar las entregas
+          </a>
+        </div>
       )}
 
       {teacherView && (
