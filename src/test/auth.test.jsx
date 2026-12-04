@@ -75,7 +75,7 @@ describe('formulario de registro (Registro.jsx)', () => {
   it('muestra error en nombre vacío y pone el foco en ese campo', async () => {
     const user = userEvent.setup();
     renderApp('#/registro');
-    const boton = screen.getByRole('button', { name: /Continuar al paso 2/i });
+    const boton = screen.getByRole('button', { name: /^Continuar$/ });
     await user.click(boton);
     expect(await screen.findByText(/Ingresa tu nombre y apellido/i)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText(/Nombre y apellidos/i));
@@ -87,7 +87,7 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Test User');
     await user.type(screen.getByLabelText(/Correo electrónico/i), 'correo-malo');
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), '123456');
-    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
+    await user.click(screen.getByRole('button', { name: /^Continuar$/ }));
     expect(await screen.findByText(/no tiene un formato válido/i)).toBeTruthy();
   });
 
@@ -97,7 +97,7 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Test User');
     await user.type(screen.getByLabelText(/Correo electrónico/i), 'test@test.com');
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), '123');
-    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
+    await user.click(screen.getByRole('button', { name: /^Continuar$/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/al menos 6 caracteres/i);
   });
 
@@ -107,8 +107,8 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Ana García');
     await user.type(screen.getByLabelText(/Correo electrónico/i), 'ana@test.com');
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), 'password123');
-    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
-    expect(await screen.findByText(/Perfil de accesibilidad/i)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^Continuar$/ }));
+    expect(await screen.findByText(/Paso 2 de 2 · Tu accesibilidad/)).toBeTruthy();
   });
 
   it('en paso 2 muestra error si no se acepta el consentimiento', async () => {
@@ -118,7 +118,7 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Ana García');
     await user.type(screen.getByLabelText(/Correo electrónico/i), 'ana@test.com');
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), 'password123');
-    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
+    await user.click(screen.getByRole('button', { name: /^Continuar$/ }));
     // Paso 2 sin consentimiento
     const botonCrear = await screen.findByRole('button', { name: /Crear mi cuenta/i });
     await user.click(botonCrear);
@@ -132,8 +132,8 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Ana García');
     await user.type(screen.getByLabelText(/Correo electrónico/i), 'ana@test.com');
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), 'password123');
-    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
-    await user.click(screen.getByLabelText(/Discapacidad visual/i));
+    await user.click(screen.getByRole('button', { name: /^Continuar$/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^Visual/ }));
     await user.click(screen.getByLabelText(/Consiento el tratamiento/i));
     await user.click(screen.getByRole('button', { name: /Crear mi cuenta/i }));
 
@@ -152,10 +152,9 @@ describe('formulario de registro (Registro.jsx)', () => {
     await user.type(screen.getByLabelText(/Nombre y apellidos/i), 'Docente de prueba');
     await user.type(screen.getByLabelText(/Correo electrónico/i), 'docente.nuevo@test.com');
     await user.type(screen.getByLabelText(/^Contrase/i, { selector: 'input' }), 'password123');
-    await user.click(screen.getByRole('radio', { name: /Profesional \/ docente/i }));
-    await user.click(screen.getByRole('button', { name: /Continuar al paso 2/i }));
-    expect(screen.getByText(/Configuración de la cuenta docente/i)).toBeTruthy();
-    expect(screen.queryByText(/Información de accesibilidad/i)).toBeNull();
+    await user.click(screen.getByRole('radio', { name: /Docente/i }));
+    // La cuenta docente se crea en un solo paso, sin datos de accesibilidad ni consentimiento.
+    expect(screen.queryByText(/Paso 1 de 2/)).toBeNull();
     expect(screen.queryByRole('checkbox', { name: /Consiento el tratamiento/i })).toBeNull();
     await user.click(screen.getByRole('button', { name: /Crear mi cuenta/i }));
 
