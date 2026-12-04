@@ -126,7 +126,7 @@ describe('calificar una entrega (docente)', () => {
     await user.type(first, '9');
     await user.click(screen.getByRole('button', { name: 'Guardar borrador' }));
     expect(await screen.findByText('Escribe un número de 0 a 6.')).toBeTruthy();
-    expect(document.activeElement).toBe(first);
+    await waitFor(() => expect(document.activeElement).toBe(first));
     expect(course.saveGrade).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Devolver para corregir' }));
