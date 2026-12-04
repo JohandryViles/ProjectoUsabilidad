@@ -3410,3 +3410,20 @@ span.progress-error {
 .file-button {
   justify-self: start;
 }
+
+/* Sin sesión: sin menú lateral, solo la barra superior con la marca y el acceso. */
+.app-shell.no-sidebar {
+  margin-left: 0;
+}
+.no-sidebar .topbar {
+  justify-content: space-between;
+}
+.no-sidebar .mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}

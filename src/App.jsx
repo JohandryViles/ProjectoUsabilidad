@@ -14,12 +14,10 @@ import {
   GraduationCap,
   Home,
   Library,
-  LogIn,
   LogOut,
   Presentation,
   Search,
   SlidersHorizontal,
-  UserPlus,
 } from './components/icons.jsx';
 import { ToolsPage } from './features/ToolsPage.jsx';
 import { ClassroomPage } from './features/ClassroomPage.jsx';
@@ -423,12 +421,6 @@ export default function App() {
         ]
       : []),
     ...(isTeacher ? [{ id: 'tools', label: 'Preparar material', icon: FilePlus2 }] : []),
-    ...(!user
-      ? [
-          { id: 'register', label: 'Registro', icon: UserPlus },
-          { id: 'login', label: 'Iniciar sesión', icon: LogIn },
-        ]
-      : []),
   ];
   return (
     <MotionConfig
@@ -449,10 +441,11 @@ export default function App() {
           </button>
         </div>
       )}
-      <Sidebar nav={nav} page={page} saved={saved} setModal={setModal} />
-      <div className="app-shell">
-        <Topbar setModal={setModal} user={user} onLogout={handleLogout} />
-        <MobileNav nav={nav} page={page} setModal={setModal} />
+      {/* Sin sesión no hay menú lateral: se entra desde «Iniciar sesión», arriba a la derecha. */}
+      {user && <Sidebar nav={nav} page={page} saved={saved} setModal={setModal} />}
+      <div className={`app-shell ${user ? '' : 'no-sidebar'}`}>
+        <Topbar setModal={setModal} user={user} onLogout={handleLogout} page={page} />
+        {user && <MobileNav nav={nav} page={page} setModal={setModal} />}
         <main id="main" tabIndex={-1} ref={mainRef}>
           {page !== 'material' && heading && (
             <div className="page-heading">

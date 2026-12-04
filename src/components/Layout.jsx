@@ -65,10 +65,10 @@ export function Sidebar({ nav, page, saved, setModal }) {
   );
 }
 
-export function Topbar({ setModal, user, onLogout }) {
+export function Topbar({ setModal, user, onLogout, page }) {
   return (
     <header className="topbar">
-      <a className="mobile-brand" href={PAGE_HASH.home}>
+      <a className="mobile-brand" href={PAGE_HASH.home} aria-label="IncluAula IA, inicio">
         <BrandMark size={24} /> <span className="mobile-brand-text">IncluAula IA</span>
       </a>
       <div className="topbar-actions">
@@ -89,9 +89,11 @@ export function Topbar({ setModal, user, onLogout }) {
             </button>
           </div>
         ) : (
-          <a href={PAGE_HASH.login} className="button secondary header-login-link">
-            Iniciar sesión
-          </a>
+          page !== 'login' && (
+            <a href={PAGE_HASH.login} className="button primary header-login-link">
+              Iniciar sesión
+            </a>
+          )
         )}
         <button
           className="preferences-trigger"

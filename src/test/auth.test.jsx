@@ -186,10 +186,13 @@ describe('formulario de registro (Registro.jsx)', () => {
 // 3. Estudiante NO ve "Preparar material" en el nav
 // ─────────────────────────────────────────────
 describe('control de acceso por rol', () => {
-  it('sin sesión no muestra "Preparar material" en la navegación', () => {
+  it('sin sesión no muestra el menú lateral, solo el acceso arriba a la derecha', () => {
     renderApp('#/inicio');
-    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(within(nav).queryByRole('link', { name: 'Preparar material' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Preparar material' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe(
+      '#/ingresar',
+    );
   });
 
   it('con sesión de estudiante no muestra "Preparar material" en el nav', () => {
@@ -235,15 +238,11 @@ describe('control de acceso por rol', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     expect(within(nav).getByRole('link', { name: 'Preparar material' })).toBeTruthy();
   });
-  it('una sesión limita navegación a inicio, registro e ingreso', async () => {
+  it('sin sesión lleva al inicio y no muestra menús de navegación', async () => {
     localStorage.clear();
     renderApp('#/biblioteca');
-    const nav = screen.getAllByRole('navigation')[0];
-    expect(
-      within(nav)
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href')),
-    ).toEqual(['#/inicio', '#/registro', '#/ingresar']);
+    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Navegación móvil' })).toBeNull();
     await waitFor(() => expect(window.location.hash).toBe('#/inicio'));
     expect(screen.getByRole('button', { name: /Crear cuenta/ })).toBeTruthy();
   });
