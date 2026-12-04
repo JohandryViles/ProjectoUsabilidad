@@ -61,8 +61,7 @@ confirme.
     "published": true,
     "gradedAt": "…"
   },
-  "aiDraft": null,
-  "unreadComments": 0
+  "aiDraft": null
 }
 ```
 
@@ -101,24 +100,24 @@ Solo se puede comentar cuando la calificación está publicada.
 
 ## Rutas de la API
 
-| Método y ruta                          | Quién           | Uso                                              |
-| -------------------------------------- | --------------- | ------------------------------------------------ |
-| `GET /api/materias`                    | con sesión      | Materias con contadores (ver abajo)              |
-| `POST /api/materias`                   | docente         | Crear materia `{ name, description, color }`     |
-| `GET /api/materias/:id`                | con sesión      | `{ materia, materials }`                         |
-| `GET /api/materias/:id/calificaciones` | docente         | Libro de calificaciones: estudiantes × tareas    |
-| `GET /api/materials/:id/entregas`      | docente         | Entregas de una tarea                            |
-| `GET /api/materials/:id/mi-entrega`    | estudiante      | Su entrega o `null`                              |
-| `POST /api/materials/:id/entregas`     | estudiante      | Entregar o volver a entregar `{ text }`          |
-| `GET /api/mis-entregas`                | estudiante      | Todas sus entregas                               |
-| `GET /api/entregas/:id`                | docente o dueño | Una entrega                                      |
-| `PUT /api/entregas/:id/file`           | dueño           | Archivo en bruto, PDF o imagen de hasta 4 MB     |
-| `GET /api/entregas/:id/file`           | docente o dueño | Descarga el archivo                              |
-| `POST /api/entregas/:id/sugerencia`    | docente         | Pide la nota a la IA y la guarda como `aiDraft`  |
-| `PUT /api/entregas/:id/calificacion`   | docente         | `{ score, feedback, criteria, source, publish }` |
-| `POST /api/entregas/:id/devolver`      | docente         | `{ feedback }`: la devuelve para corregir        |
-| `GET /api/entregas/:id/comentarios`    | docente o dueño | Hilo de comentarios                              |
-| `POST /api/entregas/:id/comentarios`   | docente o dueño | `{ body }`; solo con la nota publicada           |
+| Método y ruta                          | Quién           | Uso                                                                                     |
+| -------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| `GET /api/materias`                    | con sesión      | Materias con contadores (ver abajo)                                                     |
+| `POST /api/materias`                   | docente         | Crear materia `{ name, description, color }`                                            |
+| `GET /api/materias/:id`                | con sesión      | `{ materia, materials }`                                                                |
+| `GET /api/materias/:id/calificaciones` | docente         | Libro de calificaciones: estudiantes × tareas                                           |
+| `GET /api/materials/:id/entregas`      | docente         | Entregas de una tarea                                                                   |
+| `GET /api/materials/:id/mi-entrega`    | estudiante      | Su entrega o `null`                                                                     |
+| `POST /api/materials/:id/entregas`     | estudiante      | Entregar o volver a entregar `{ text }`; con `?archivo=1` si el archivo se sube después |
+| `GET /api/mis-entregas`                | estudiante      | Todas sus entregas                                                                      |
+| `GET /api/entregas/:id`                | docente o dueño | Una entrega                                                                             |
+| `PUT /api/entregas/:id/file`           | dueño           | Archivo en bruto, PDF o imagen de hasta 4 MB                                            |
+| `GET /api/entregas/:id/file`           | docente o dueño | Descarga el archivo                                                                     |
+| `POST /api/entregas/:id/sugerencia`    | docente         | Pide la nota a la IA y la guarda como `aiDraft`                                         |
+| `PUT /api/entregas/:id/calificacion`   | docente         | `{ score, feedback, criteria, source, publish }`                                        |
+| `POST /api/entregas/:id/devolver`      | docente         | `{ feedback }`: la devuelve para corregir                                               |
+| `GET /api/entregas/:id/comentarios`    | docente o dueño | Hilo de comentarios                                                                     |
+| `POST /api/entregas/:id/comentarios`   | docente o dueño | `{ body }`; solo con la nota publicada                                                  |
 
 `GET /api/materias` añade a cada materia `materialCount` y `taskCount`; al docente,
 `toGrade` (entregas sin nota publicada) y `average` (promedio sobre 10); al estudiante,

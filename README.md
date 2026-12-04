@@ -73,6 +73,13 @@ Gemini usa gemini-3.1-flash-lite por defecto. GEMINI_MODEL permite elegir otro F
 | `POST/PUT/DELETE /api/materials[/:id]`   | Crear, editar y borrar materiales (solo docente)           | RF-09        |
 | `PUT /api/materials/:id/file`            | Archivo en bruto: PDF, PNG, JPG o WEBP de hasta 4 MB       | RF-09        |
 | `GET/PUT /api/materials/:id/adaptations` | Borrador (solo docente) y versión publicada                | RF-12, RF-13 |
+| `GET/POST /api/materias[/:id]`           | Materias con sus materiales y tareas                       | —            |
+| `POST /api/materials/:id/entregas`       | El estudiante entrega una tarea (texto y archivo)          | —            |
+| `POST /api/entregas/:id/sugerencia`      | Nota propuesta por la IA según la rúbrica (solo docente)   | —            |
+| `PUT /api/entregas/:id/calificacion`     | Guardar o publicar la nota y la retroalimentación          | —            |
+| `GET/POST /api/entregas/:id/comentarios` | Comentarios tras publicar la nota                          | —            |
+
+Las tareas, las entregas y las calificaciones están descritas en [`docs/tareas-api.md`](docs/tareas-api.md), con el resto de rutas.
 
 El límite de 4 MB por archivo viene del cuerpo máximo de 4,5 MB de las funciones de Vercel. `supabase/schema.sql` crea la tabla, los ejemplos y el bucket; se ejecuta completo en el SQL Editor o con `supabase db query --linked --project-ref <ref> -f <ruta absoluta>/supabase/schema.sql`.
 
