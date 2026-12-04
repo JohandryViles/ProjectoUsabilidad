@@ -2967,3 +2967,418 @@ span.progress-error {
     white-space: nowrap;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Materias, tareas y calificaciones
+   -------------------------------------------------------------------------- */
+:root {
+  --materia-azul: #3b5b9a;
+  --materia-verde: #2f6f4c;
+  --materia-ambar: #8a5a12;
+  --materia-violeta: #63499a;
+  --materia-rojo: #9b3a3a;
+}
+:root[data-theme='dark'] {
+  --materia-azul: #8fa8de;
+  --materia-verde: #82c4a0;
+  --materia-ambar: #e0b26a;
+  --materia-violeta: #b9a4e6;
+  --materia-rojo: #e39a9a;
+}
+:root[data-theme='contrast'] {
+  --materia-azul: var(--text);
+  --materia-verde: var(--text);
+  --materia-ambar: var(--text);
+  --materia-violeta: var(--text);
+  --materia-rojo: var(--text);
+}
+.color-azul {
+  --materia: var(--materia-azul);
+}
+.color-verde {
+  --materia: var(--materia-verde);
+}
+.color-ambar {
+  --materia: var(--materia-ambar);
+}
+.color-violeta {
+  --materia: var(--materia-violeta);
+}
+.color-rojo {
+  --materia: var(--materia-rojo);
+}
+.color-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--materia);
+}
+
+.course-page {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+}
+.course-page > .back-link {
+  justify-self: start;
+}
+.subject-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--s-4);
+}
+.subject-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-left: 5px solid var(--materia, var(--primary));
+  border-radius: var(--r-lg);
+}
+.subject-card .card-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.subject-card:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.subject-header {
+  border-left: 5px solid var(--materia, var(--primary));
+  padding-left: var(--s-4);
+}
+.subject-stats {
+  display: grid;
+  gap: var(--s-1);
+  margin: auto 0 0;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.subject-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.stat-alert {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.due-date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.due-date.is-past {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 2px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  font-size: var(--t-label);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface);
+}
+.status-calificada {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.status-pendiente {
+  border-style: dashed;
+}
+.status-atrasada,
+.status-devuelta,
+.status-tarde {
+  border-width: 2px;
+  border-color: var(--text);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-ui);
+}
+.data-table th,
+.data-table td {
+  padding: 10px var(--s-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hairline);
+}
+.data-table thead th {
+  font-size: var(--t-small);
+  color: var(--muted);
+  border-bottom: 2px solid var(--border);
+}
+.data-table tbody th {
+  font-weight: 600;
+}
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.table-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.gradebook td.is-late a::after {
+  content: ' ⏱';
+}
+
+.first-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.link-list,
+.task-list,
+.rubric-list,
+.comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.link-list li,
+.task-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+.task-link {
+  font-weight: 700;
+  margin-right: auto;
+}
+.task-group {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-5);
+}
+.task-group h2 {
+  font-size: var(--t-h3);
+}
+.rubric-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--border);
+  background: var(--surface);
+}
+.rubric-points {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.task-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding: var(--s-4);
+  border: 2px solid var(--primary);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.task-callout p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  align-items: center;
+}
+
+.task-fieldset {
+  display: grid;
+  gap: var(--s-4);
+}
+.rubric-editor {
+  display: grid;
+  gap: var(--s-3);
+}
+.rubric-title {
+  margin: 0;
+  font-weight: 700;
+}
+.rubric-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px auto;
+  gap: var(--s-3);
+  align-items: end;
+}
+
+.grade-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.grade-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+.grade-answer {
+  display: grid;
+  gap: var(--s-3);
+}
+.answer-text {
+  margin: 0;
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  line-height: 1.7;
+}
+.grade-form {
+  margin-top: 0;
+}
+.criteria-fieldset {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: var(--s-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+.criteria-fieldset legend {
+  font-weight: 700;
+  padding: 0 var(--s-1);
+}
+.criterion-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--hairline);
+}
+.score-field input {
+  max-width: 120px;
+}
+.grade-total {
+  margin: 0;
+  font-size: var(--t-lead);
+}
+
+.grade-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  border-radius: var(--r-lg);
+}
+.grade-card-title {
+  margin: 0;
+}
+.grade-score {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.grade-score strong {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+.grade-feedback {
+  margin: 0;
+  font-size: var(--t-lead);
+  line-height: 1.6;
+}
+
+.entrega-file {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+}
+
+.comment-thread {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--hairline);
+}
+.comment-thread h2,
+.comment-thread h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.comment {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+.comment.is-docente {
+  border-left: 4px solid var(--primary);
+}
+.comment.is-estudiante {
+  border-left: 4px dashed var(--control-border);
+}
+.comment p {
+  margin: 0;
+}
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.comment-meta strong {
+  color: var(--text);
+}
+.comment-form {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+.comment-form .field {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .grade-layout,
+  .criterion-row {
+    grid-template-columns: 1fr;
+  }
+  .rubric-row {
+    grid-template-columns: 1fr;
+  }
+}

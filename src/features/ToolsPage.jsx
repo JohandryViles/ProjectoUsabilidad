@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, saveAdaptations, useApiMode } from '../api/client.js';
 import { ArrowLeft, Captions, Check, FilePlus2 } from '../components/icons.jsx';
-import { materialHash } from '../hooks/useNavigation.js';
+import { materialHash, submissionsHash } from '../hooks/useNavigation.js';
+import { DueDate } from './course/shared.jsx';
 import { ErrorMessage } from './common.jsx';
 import { firstParagraph, fromEditableSummary, toEditableSummary, usableTerms } from './editors.jsx';
 import { describeImage } from './images.js';
@@ -482,6 +483,20 @@ export function ToolsPage({ announce, materials, initialMaterialId, onMaterialSa
                 Los estudiantes ven el material sin apoyos. Puedes añadirlos cuando quieras desde su
                 página.
               </p>
+            )}
+            {material.acceptsSubmissions && (
+              <div className="task-callout">
+                <p>
+                  <strong>Es una tarea:</strong> los estudiantes ya pueden entregarla.{' '}
+                  <DueDate dueAt={material.dueAt} />{' '}
+                  {material.gradingMode === 'ia'
+                    ? 'La IA propondrá la nota de cada entrega y tú la revisarás.'
+                    : 'La calificarás tú; puedes pedir sugerencias a la IA.'}
+                </p>
+                <a className="button secondary" href={submissionsHash(material.id)}>
+                  Ver las entregas
+                </a>
+              </div>
             )}
             <div className="step-actions">
               <a className="button primary" href={materialHash(material.id, 'student')}>

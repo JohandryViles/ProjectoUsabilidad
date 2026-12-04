@@ -1,5 +1,10 @@
 // Páginas de materias, tareas y calificaciones (docs/tareas-api.md).
-// Fase 0: rutas reservadas. Cada bloque reemplaza su página.
+
+export { SubjectsPage } from './SubjectsPage.jsx';
+export { SubjectPage } from './SubjectPage.jsx';
+export { SubmissionsPage } from './SubmissionsPage.jsx';
+export { GradePage } from './GradePage.jsx';
+export { GradebookPage } from './GradebookPage.jsx';
 
 function Pending({ title }) {
   return (
@@ -10,10 +15,6 @@ function Pending({ title }) {
   );
 }
 
-export const SubjectsPage = () => <Pending title="Materias" />;
-export const SubjectPage = () => <Pending title="Materia" />;
+// Bloque 3 (vista del estudiante).
 export const TaskPage = () => <Pending title="Tarea" />;
-export const SubmissionsPage = () => <Pending title="Entregas" />;
-export const GradePage = () => <Pending title="Calificar" />;
-export const GradebookPage = () => <Pending title="Libro de calificaciones" />;
 export const AgendaPage = () => <Pending title="Pendientes" />;

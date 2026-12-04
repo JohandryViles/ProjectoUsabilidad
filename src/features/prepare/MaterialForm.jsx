@@ -4,6 +4,8 @@ import { FileText, FileUp, ImageIcon, Trash2, Wand2 } from '../../components/ico
 import { MATERIAL_FILE_TYPES, MATERIAL_KINDS, validateMaterialFile } from '../../data/materials.js';
 import { AiDraftBadge, ErrorMessage, TextField } from '../common.jsx';
 import { describeImage } from '../images.js';
+import { courseApi } from '../../api/course.js';
+import { taskFromMaterial, TaskFields, taskToBody, validateTask } from './TaskFields.jsx';
 
 const EMPTY = {
   title: '',
@@ -51,8 +53,15 @@ export function MaterialForm({
     videoUrl: `${id}-video`,
     fileAlt: `${id}-alt`,
     body: `${id}-body`,
+    materiaId: `${id}-materia`,
+    dueAt: `${id}-due`,
+    maxPoints: `${id}-max`,
+    rubric: `${id}-rubric`,
   };
   const [fields, setFields] = useState(() => (material ? pick(material) : { ...EMPTY }));
+  const [task, setTask] = useState(() => taskFromMaterial(material));
+  const [materiaId, setMateriaId] = useState(material?.materiaId ?? '');
+  const [materias, setMaterias] = useState([]);
   const [kindTouched, setKindTouched] = useState(Boolean(material));
   const [current, setCurrent] = useState(material ?? null);
   const [file, setFile] = useState(null);
@@ -66,6 +75,18 @@ export function MaterialForm({
   const fileInput = useRef(null);
 
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+
+  // Las materias agrupan materiales y tareas. Sin servidor, el campo no aparece.
+  useEffect(() => {
+    let active = true;
+    courseApi
+      .listMaterias()
+      .then((list) => active && setMaterias(list.filter((m) => m.id !== 'sin-materia')))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const existingFile = current?.file ?? null;
   const fileType = file?.type ?? existingFile?.type ?? '';
@@ -136,11 +157,14 @@ export function MaterialForm({
     if (isImage && !fields.fileAlt.trim()) {
       problems.fileAlt = 'Describe la imagen en una frase para quien no puede verla.';
     }
+    if (fields.kind === 'Actividad') Object.assign(problems, validateTask(task));
     return problems;
   }
 
   function focusField(key) {
-    requestAnimationFrame(() => document.getElementById(ids[key])?.focus());
+    const match = /^rubric\.(\d+)\.(criterion|points)$/.exec(key ?? '');
+    const target = match ? `${ids.rubric}-${match[1]}-${match[2]}` : ids[key];
+    requestAnimationFrame(() => document.getElementById(target)?.focus());
   }
 
   async function submit(event) {
@@ -154,14 +178,20 @@ export function MaterialForm({
         keys.length === 1 ? 'Hay un campo por revisar.' : `Hay ${keys.length} campos por revisar.`,
       );
       focusField(
-        ['title', 'subject', 'file', 'content', 'fileAlt', 'videoUrl'].find((k) => problems[k]),
+        ['title', 'subject', 'file', 'content', 'fileAlt', 'videoUrl', 'dueAt', 'maxPoints'].find(
+          (k) => problems[k],
+        ) ?? keys[0],
       );
       return;
     }
     setSaving(true);
     let saved = current;
     try {
-      const body = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()]));
+      const body = {
+        ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()])),
+        materiaId: materiaId || null,
+        ...taskToBody(fields.kind === 'Actividad' ? task : { ...task, acceptsSubmissions: false }),
+      };
       saved = current
         ? await api(`/materials/${encodeURIComponent(current.id)}`, { method: 'PUT', body })
         : await api('/materials', { method: 'POST', body });
@@ -177,7 +207,7 @@ export function MaterialForm({
       }
       onSaved(saved);
     } catch (error) {
-      if (error.field && ids[error.field]) {
+      if (error.field && (ids[error.field] || error.field.startsWith('rubric.'))) {
         setErrors({ [error.field]: error.message });
         focusField(error.field);
       } else if (saved && file) {
@@ -224,6 +254,35 @@ export function MaterialForm({
           ))}
         </datalist>
       </div>
+
+      {materias.length > 0 && (
+        <div className="field narrow-field">
+          <label htmlFor={ids.materiaId}>Materia</label>
+          <p id={`${ids.materiaId}-hint`} className="field-hint">
+            Agrupa el material y sus tareas en «Materias».
+          </p>
+          <select
+            id={ids.materiaId}
+            aria-describedby={`${ids.materiaId}-hint`}
+            value={materiaId}
+            onChange={(e) => {
+              const value = e.target.value;
+              setMateriaId(value);
+              const chosen = materias.find((m) => m.id === value);
+              if (chosen && !fields.subject.trim()) {
+                setFields((f) => ({ ...f, subject: chosen.name }));
+              }
+            }}
+          >
+            <option value="">Según la asignatura</option>
+            {materias.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <fieldset className="choice-group">
         <legend>Tipo de material</legend>
@@ -377,6 +436,10 @@ export function MaterialForm({
           onChange={set('body')}
         />
       </fieldset>
+
+      {fields.kind === 'Actividad' && (
+        <TaskFields task={task} onChange={setTask} errors={errors} ids={ids} />
+      )}
 
       <ErrorMessage>{formError}</ErrorMessage>
       <div className="form-actions-row">
