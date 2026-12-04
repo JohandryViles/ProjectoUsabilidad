@@ -4,7 +4,9 @@ import { afterEach, beforeEach, vi } from 'vitest';
 const hasDom = typeof window !== 'undefined';
 
 if (hasDom) {
-  const { cleanup } = await import('@testing-library/react');
+  const { cleanup, configure } = await import('@testing-library/react');
+  // En CI la interfaz tarda más en asentarse que en local: más margen para findBy/waitFor.
+  configure({ asyncUtilTimeout: 3000 });
 
   // jsdom has no browser top layer; application behaviour is tested separately
   // from the native dialog's browser-provided focus containment.

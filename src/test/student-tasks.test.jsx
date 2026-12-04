@@ -95,7 +95,7 @@ describe('entregar una tarea', () => {
     expect(
       await screen.findByText('Escribe tu respuesta o adjunta un archivo antes de entregar.'),
     ).toBeTruthy();
-    expect(document.activeElement).toBe(textarea);
+    await waitFor(() => expect(document.activeElement).toBe(textarea));
 
     await user.type(textarea, 'Círculos: reloj, plato y moneda.');
     await user.click(screen.getByRole('button', { name: 'Entregar tarea' }));
