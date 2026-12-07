@@ -42,6 +42,9 @@ describe.each(Object.entries(themes))('%s palette', (name, tokens) => {
     pairs.push(
       ['--on-primary', '--primary'],
       ['--on-primary', '--primary-hover'],
+      ['--on-cta', '--cta'],
+      ['--on-cta', '--cta-hover'],
+      ['--on-selected', '--selected'],
       ['--hero-text', '--hero'],
       ['--hero-muted', '--hero'],
       ['--hero-accent', '--hero'],
@@ -75,6 +78,8 @@ describe.each(Object.entries(themes))('%s palette', (name, tokens) => {
     }
     for (const background of ['--bg', '--surface', '--surface-soft', '--accent']) {
       expect(ratio(tokens['--focus'], tokens[background])).toBeGreaterThanOrEqual(3);
+      // Lo elegido (relleno --selected) se distingue de lo no elegido sin depender del color.
+      expect(ratio(tokens['--selected'], tokens[background])).toBeGreaterThanOrEqual(3);
     }
     expect(ratio(tokens['--hero-accent'], tokens['--hero'])).toBeGreaterThanOrEqual(3);
   });

@@ -1,14 +1,19 @@
-import { Bookmark } from './icons.jsx';
+import { Bookmark, BookOpen, Pencil, Play } from './icons.jsx';
 import { formatDate, materialFormat } from '../data/materials.js';
 import { materialHash } from '../hooks/useNavigation.js';
+
+// Icono grande de la portada según el tipo de material (decorativo).
+const COVER_ICONS = { Lectura: BookOpen, Video: Play, Actividad: Pencil };
 
 /** Tarjeta de la biblioteca. Toda la tarjeta lleva al material; el marcador lo guarda. */
 export function MaterialCard({ material, saved, toggleSave }) {
   const format = materialFormat(material);
   const Icon = format.icon;
+  const CoverIcon = COVER_ICONS[material.kind] ?? Icon;
   return (
-    <article className="material-card">
+    <article className="material-card" data-kind={material.kind}>
       <div className="card-top">
+        <CoverIcon className="card-cover-icon" size={52} strokeWidth={1.5} />
         <span className="format-chip">
           <Icon size={14} /> {format.label}
         </span>

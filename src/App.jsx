@@ -447,19 +447,22 @@ export default function App() {
         <Topbar setModal={setModal} user={user} onLogout={handleLogout} page={page} />
         {user && <MobileNav nav={nav} page={page} setModal={setModal} />}
         <main id="main" tabIndex={-1} ref={mainRef}>
-          {!['material', 'register', 'login'].includes(page) && heading && (
-            <div className="page-heading">
-              <div>
-                <h1>{heading.title}</h1>
-                {heading.intro && <p>{heading.intro}</p>}
+          {/* Sin sesión, el inicio dibuja su propia portada (HomeIntro) con este mismo título. */}
+          {!['material', 'register', 'login'].includes(page) &&
+            !(page === 'home' && !user) &&
+            heading && (
+              <div className="page-heading">
+                <div>
+                  <h1>{heading.title}</h1>
+                  {heading.intro && <p>{heading.intro}</p>}
+                </div>
+                {page === 'library' && isTeacher && (
+                  <a className="button primary" href={PAGE_HASH.tools}>
+                    <FilePlus2 size={18} /> Subir material
+                  </a>
+                )}
               </div>
-              {page === 'library' && isTeacher && (
-                <a className="button primary" href={PAGE_HASH.tools}>
-                  <FilePlus2 size={18} /> Subir material
-                </a>
-              )}
-            </div>
-          )}
+            )}
           {page === 'register' && (
             <Registro onAuthSuccess={handleAuthSuccess} navigate={navigate} announce={setNotice} />
           )}
@@ -477,6 +480,7 @@ export default function App() {
               update={update}
               setModal={setModal}
               user={user}
+              heading={PAGE_COPY.home}
             />
           )}
           {page === 'tools' && (

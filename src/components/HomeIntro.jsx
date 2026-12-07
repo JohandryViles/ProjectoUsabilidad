@@ -1,8 +1,10 @@
 import {
   ArrowRight,
   BookA,
+  BookOpen,
   Captions,
   Check,
+  CircleCheck,
   ClipboardCheck,
   Contrast,
   FilePlus2,
@@ -65,20 +67,64 @@ const SUPPORTS = [
   [Volume2, 'Lectura en voz alta'],
 ];
 
+/**
+ * Ilustración de la portada: una tarjeta de material con sus apoyos, dibujada con la propia
+ * interfaz. Es decorativa (aria-hidden): el texto de al lado ya lo explica.
+ */
+function HeroVisual() {
+  return (
+    <div className="hero-visual" aria-hidden="true">
+      <span className="hero-ring" />
+      <span className="hero-blob" />
+      <div className="hero-card">
+        <div className="hero-card-cover">
+          <BookOpen size={52} />
+        </div>
+        <span className="hero-card-subject">Ciencias naturales</span>
+        <span className="hero-card-title">Un mundo de ecosistemas</span>
+        <span className="hero-card-chips">
+          <span>
+            <FileText size={14} /> Resumen claro
+          </span>
+          <span>
+            <BookA size={14} /> Glosario
+          </span>
+          <span>
+            <Shapes size={14} /> Pictogramas
+          </span>
+        </span>
+      </div>
+      <span className="hero-float hero-float-a">
+        <Type size={18} /> Texto más grande
+      </span>
+      <span className="hero-float hero-float-b">
+        <CircleCheck size={18} /> Revisado por el docente
+      </span>
+    </div>
+  );
+}
+
 /** Inicio: presentación sin sesión; con sesión, accesos directos según el rol. */
-export function HomeIntro({ prefs, navigate, update, setModal, user }) {
+export function HomeIntro({ prefs, navigate, update, setModal, user, heading }) {
   return (
     <>
       {!user && (
         <div className="intro">
-          <div className="intro-actions">
-            <button className="button primary" onClick={() => navigate('register')}>
-              Crear cuenta <ArrowRight size={18} />
-            </button>
-            <button className="button secondary" onClick={() => navigate('login')}>
-              Iniciar sesión
-            </button>
-          </div>
+          <section className="home-hero" aria-labelledby="home-title">
+            <div className="home-hero-text">
+              <h1 id="home-title">{heading.title}</h1>
+              <p>{heading.intro}</p>
+              <div className="intro-actions">
+                <button className="button primary" onClick={() => navigate('register')}>
+                  Crear cuenta <ArrowRight size={18} />
+                </button>
+                <button className="button secondary" onClick={() => navigate('login')}>
+                  Iniciar sesión
+                </button>
+              </div>
+            </div>
+            <HeroVisual />
+          </section>
 
           <section className="intro-block" aria-labelledby="how-title">
             <h2 id="how-title">Cómo funciona</h2>
