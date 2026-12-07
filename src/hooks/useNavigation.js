@@ -12,6 +12,7 @@ export const PAGE_HASH = {
   accessibility: '#/accesibilidad',
   subjects: '#/materias',
   agenda: '#/pendientes',
+  newTask: '#/nueva-tarea',
 };
 
 // Rutas con parámetro: #/material/<id>, #/material/<id>/estudiante y
@@ -26,10 +27,12 @@ const COURSE_ROUTES = [
   [/^#\/tarea\/([\w-]{1,64})$/, 'task'],
   [/^#\/tarea\/([\w-]{1,64})\/entregas$/, 'submissions'],
   [/^#\/calificar\/([\w-]{1,64})$/, 'grade'],
+  // #/nueva-tarea/<materiaId>: la tarea nueva con su materia ya elegida.
+  [/^#\/nueva-tarea\/([\w-]{1,64})$/, 'newTask'],
 ];
 
 /** Páginas que solo ve un docente. */
-export const TEACHER_PAGES = ['tools', 'submissions', 'grade', 'gradebook'];
+export const TEACHER_PAGES = ['tools', 'newTask', 'submissions', 'grade', 'gradebook'];
 
 /** Traduce el hash a `{ page, param, view }`. Las rutas desconocidas llevan al inicio. */
 export function routeFromHash(hash) {
@@ -66,6 +69,8 @@ export const gradebookHash = (id) => `#/materia/${id}/calificaciones`;
 export const taskHash = (id) => `#/tarea/${id}`;
 export const submissionsHash = (id) => `#/tarea/${id}/entregas`;
 export const gradeHash = (entregaId) => `#/calificar/${entregaId}`;
+export const newTaskHash = (materiaId) =>
+  materiaId ? `#/nueva-tarea/${materiaId}` : PAGE_HASH.newTask;
 
 export function useNavigation(mainRef) {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));

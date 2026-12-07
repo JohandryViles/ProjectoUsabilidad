@@ -42,6 +42,9 @@ const formatSize = (bytes) =>
  * Datos y contenido de un material. Crea uno nuevo (POST y, si hay archivo, PUT del
  * archivo) o edita uno existente. Valida al enviar, no mientras se escribe; cada
  * error aparece bajo su campo y el foco va al primero (WCAG 3.3.1 y 3.3.3).
+ *
+ * Con `taskMode` crea una tarea: el tipo queda en «Actividad», la entrega viene
+ * marcada y el texto se presenta como las instrucciones para los estudiantes.
  */
 export function MaterialForm({
   material,
@@ -50,6 +53,8 @@ export function MaterialForm({
   onSaved,
   onCancel,
   announce,
+  taskMode = false,
+  initialMateriaId = '',
 }) {
   const id = useId();
   const ids = {
@@ -65,11 +70,16 @@ export function MaterialForm({
     maxPoints: `${id}-max`,
     rubric: `${id}-rubric`,
   };
-  const [fields, setFields] = useState(() => (material ? pick(material) : { ...EMPTY }));
-  const [task, setTask] = useState(() => taskFromMaterial(material));
-  const [materiaId, setMateriaId] = useState(material?.materiaId ?? '');
+  const [fields, setFields] = useState(() =>
+    material ? pick(material) : { ...EMPTY, kind: taskMode ? 'Actividad' : EMPTY.kind },
+  );
+  const [task, setTask] = useState(() => ({
+    ...taskFromMaterial(material),
+    ...(taskMode && !material ? { acceptsSubmissions: true } : {}),
+  }));
+  const [materiaId, setMateriaId] = useState(material?.materiaId ?? initialMateriaId ?? '');
   const [materias, setMaterias] = useState([]);
-  const [kindTouched, setKindTouched] = useState(Boolean(material));
+  const [kindTouched, setKindTouched] = useState(Boolean(material) || taskMode);
   const [current, setCurrent] = useState(material ?? null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
@@ -88,12 +98,19 @@ export function MaterialForm({
     let active = true;
     courseApi
       .listMaterias()
-      .then((list) => active && setMaterias(list.filter((m) => m.id !== 'sin-materia')))
+      .then((list) => {
+        if (!active) return;
+        const usable = list.filter((m) => m.id !== 'sin-materia');
+        setMaterias(usable);
+        // Desde una materia («Nueva tarea»), la asignatura se rellena con su nombre.
+        const preset = usable.find((m) => m.id === initialMateriaId);
+        if (preset) setFields((f) => (f.subject.trim() ? f : { ...f, subject: preset.name }));
+      })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialMateriaId]);
 
   const existingFile = current?.file ?? null;
   const fileType = file?.type ?? existingFile?.type ?? '';
@@ -158,7 +175,9 @@ export function MaterialForm({
     if (fields.subject.trim().length < 2) problems.subject = 'Escribe la asignatura.';
     if (errors.file) problems.file = errors.file;
     if (!file && !existingFile && !fields.videoUrl.trim() && !fields.body.trim()) {
-      problems.content = 'Añade un archivo, un enlace de video o audio, o el texto de la clase.';
+      problems.content = taskMode
+        ? 'Escribe las instrucciones de la tarea o añade un archivo de apoyo.'
+        : 'Añade un archivo, un enlace de video o audio, o el texto de la clase.';
     }
     if (fields.videoUrl.trim() && !isWebUrl(fields.videoUrl.trim())) {
       problems.videoUrl = 'Pega un enlace completo, que empiece por https://.';
@@ -235,6 +254,23 @@ export function MaterialForm({
 
   const contentError = errors.content || errors.file;
 
+  // En una tarea, las instrucciones van primero; en un material, el texto va al final.
+  const bodyField = (
+    <TextField
+      id={ids.body}
+      label={taskMode ? 'Instrucciones para los estudiantes' : 'Texto de la clase (opcional)'}
+      hint={
+        taskMode
+          ? 'Los estudiantes las leen en la página de la tarea antes de entregar.'
+          : 'Los estudiantes lo leen en la página del material. También sirve de base para los apoyos.'
+      }
+      multiline
+      rows={8}
+      value={fields.body}
+      onChange={set('body')}
+    />
+  );
+
   return (
     <form className="material-form" onSubmit={submit} noValidate>
       <div className="form-grid">
@@ -293,26 +329,33 @@ export function MaterialForm({
         </div>
       )}
 
-      <fieldset className="choice-group">
-        <legend>Tipo de material</legend>
-        <div className="segmented-choice">
-          {MATERIAL_KINDS.map((kind) => (
-            <label key={kind} className={fields.kind === kind ? 'selected' : ''}>
-              <input
-                type="radio"
-                name={`${id}-kind`}
-                value={kind}
-                checked={fields.kind === kind}
-                onChange={() => {
-                  setKindTouched(true);
-                  setFields((f) => ({ ...f, kind }));
-                }}
-              />
-              {kind}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!taskMode && (
+        <fieldset className="choice-group" aria-describedby={`${id}-kind-hint`}>
+          <legend>Tipo de material</legend>
+          <div className="segmented-choice">
+            {MATERIAL_KINDS.map((kind) => (
+              <label key={kind} className={fields.kind === kind ? 'selected' : ''}>
+                <input
+                  type="radio"
+                  name={`${id}-kind`}
+                  value={kind}
+                  checked={fields.kind === kind}
+                  onChange={() => {
+                    setKindTouched(true);
+                    setFields((f) => ({ ...f, kind }));
+                  }}
+                />
+                {kind}
+              </label>
+            ))}
+          </div>
+          <p id={`${id}-kind-hint`} className="field-hint">
+            {fields.kind === 'Actividad'
+              ? 'Al final del formulario, en «Tarea», marca si los estudiantes la entregan y pon la fecha y la nota.'
+              : '¿Quieres que los estudiantes entreguen algo con fecha y nota? Elige «Actividad».'}
+          </p>
+        </fieldset>
+      )}
 
       <TextField
         label="Descripción breve (opcional)"
@@ -325,11 +368,13 @@ export function MaterialForm({
       />
 
       <fieldset className="content-fieldset" aria-describedby={`${id}-content-hint`}>
-        <legend>Contenido</legend>
+        <legend>{taskMode ? 'Instrucciones y recursos' : 'Contenido'}</legend>
         <p id={`${id}-content-hint`} className="field-hint">
-          Sube un archivo, pega un enlace de video o audio, o escribe el texto. Puedes combinarlos.
-          En un audio, escribe aquí la transcripción.
+          {taskMode
+            ? 'Escribe qué tienen que hacer y qué deben entregar. Si quieres, añade un archivo o un enlace de apoyo.'
+            : 'Sube un archivo, pega un enlace de video o audio, o escribe el texto. Puedes combinarlos. En un audio, escribe aquí la transcripción.'}
         </p>
+        {taskMode && bodyField}
 
         <div
           className={`drop-zone ${dragging ? 'dragging' : ''} ${contentError ? 'has-error' : ''}`}
@@ -436,19 +481,11 @@ export function MaterialForm({
           onChange={set('videoUrl')}
           error={errors.videoUrl}
         />
-        <TextField
-          id={ids.body}
-          label="Texto de la clase (opcional)"
-          hint="Los estudiantes lo leen en la página del material. También sirve de base para los apoyos."
-          multiline
-          rows={8}
-          value={fields.body}
-          onChange={set('body')}
-        />
+        {!taskMode && bodyField}
       </fieldset>
 
       {fields.kind === 'Actividad' && (
-        <TaskFields task={task} onChange={setTask} errors={errors} ids={ids} />
+        <TaskFields task={task} onChange={setTask} errors={errors} ids={ids} fixed={taskMode} />
       )}
 
       <ErrorMessage>{formError}</ErrorMessage>

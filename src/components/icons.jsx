@@ -23,6 +23,7 @@ export const CircleCheck = decorativeIcon(Lucide.CircleCheck);
 export const CircleDashed = decorativeIcon(Lucide.CircleDashed);
 export const CircleHelp = decorativeIcon(Lucide.CircleHelp);
 export const ClipboardCheck = decorativeIcon(Lucide.ClipboardCheck);
+export const ClipboardPlus = decorativeIcon(Lucide.ClipboardPlus);
 export const Clock = decorativeIcon(Lucide.Clock);
 export const Contrast = decorativeIcon(Lucide.Contrast);
 export const Download = decorativeIcon(Lucide.Download);

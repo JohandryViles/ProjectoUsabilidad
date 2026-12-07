@@ -7,3 +7,4 @@ export { GradePage } from './GradePage.jsx';
 export { GradebookPage } from './GradebookPage.jsx';
 export { TaskPage } from './TaskPage.jsx';
 export { AgendaPage } from './AgendaPage.jsx';
+export { NewTaskPage } from './NewTaskPage.jsx';

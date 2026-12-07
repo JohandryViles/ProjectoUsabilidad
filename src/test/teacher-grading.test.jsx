@@ -251,4 +251,52 @@ describe('tarea en el asistente', () => {
       dueAt: new Date('2027-01-15T18:00').toISOString(),
     });
   });
+
+  it('creates a task from «Nueva tarea» without choosing the kind or ticking the box', async () => {
+    const user = userEvent.setup();
+    const posted = [];
+    globalThis.fetch = vi.fn(async (url, init = {}) => {
+      const path = String(url);
+      const body =
+        path === '/api/materias'
+          ? { materias: [{ id: 'matematicas', name: 'Matemáticas', color: 'azul' }] }
+          : (posted.push(JSON.parse(init.body)), { id: 'nueva', ...JSON.parse(init.body) });
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    const onSaved = vi.fn();
+    render(
+      <MaterialForm
+        taskMode
+        initialMateriaId="matematicas"
+        submitLabel="Publicar tarea"
+        onSaved={onSaved}
+        announce={() => {}}
+      />,
+    );
+
+    // La materia elegida rellena la asignatura; no hay que elegir el tipo ni marcar la entrega.
+    await waitFor(() => expect(screen.getByLabelText('Asignatura').value).toBe('Matemáticas'));
+    expect(screen.queryByText('Tipo de material')).toBeNull();
+    expect(screen.queryByLabelText('Los estudiantes entregan esta actividad')).toBeNull();
+
+    await user.type(screen.getByLabelText('Título'), 'Formas en casa');
+    await user.click(screen.getByRole('button', { name: 'Publicar tarea' }));
+    expect(
+      await screen.findByText('Escribe las instrucciones de la tarea o añade un archivo de apoyo.'),
+    ).toBeTruthy();
+    expect(posted).toHaveLength(0);
+
+    await user.type(screen.getByLabelText('Instrucciones para los estudiantes'), 'Busca formas.');
+    await user.click(screen.getByRole('button', { name: 'Publicar tarea' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(posted[0]).toMatchObject({
+      materiaId: 'matematicas',
+      kind: 'Actividad',
+      acceptsSubmissions: true,
+      body: 'Busca formas.',
+    });
+  });
 });

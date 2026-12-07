@@ -10,6 +10,7 @@ import {
   Bookmark,
   CalendarClock,
   Check,
+  ClipboardPlus,
   FilePlus2,
   GraduationCap,
   Home,
@@ -36,6 +37,7 @@ import {
   AgendaPage,
   GradebookPage,
   GradePage,
+  NewTaskPage,
   SubjectPage,
   SubjectsPage,
   SubmissionsPage,
@@ -86,6 +88,11 @@ const PAGE_COPY = {
   agenda: {
     title: 'Pendientes',
     intro: 'Las tareas que tienes que entregar, ordenadas por fecha.',
+  },
+  newTask: {
+    title: 'Nueva tarea',
+    intro:
+      'Escribe las instrucciones, elige la fecha de entrega y cómo se califica. Al publicarla, los estudiantes la ven en «Pendientes» y pueden entregarla.',
   },
 };
 const SIGNED_OUT_PAGES = ['home', 'register', 'login'];
@@ -405,7 +412,7 @@ export default function App() {
       ? {
           title: `Hola, ${firstName(user.nombre)}`.trim().replace(/,$/, ''),
           intro: isTeacher
-            ? 'Sube un material o prepara los apoyos de uno que ya publicaste.'
+            ? 'Sube un material, crea una tarea o prepara los apoyos de uno que ya publicaste.'
             : 'Estos son los materiales más recientes de tus clases.',
         }
       : PAGE_COPY[page];
@@ -421,7 +428,12 @@ export default function App() {
           { id: 'saved', label: 'Guardados', icon: Bookmark },
         ]
       : []),
-    ...(isTeacher ? [{ id: 'tools', label: 'Preparar material', icon: FilePlus2 }] : []),
+    ...(isTeacher
+      ? [
+          { id: 'tools', label: 'Preparar material', icon: FilePlus2 },
+          { id: 'newTask', label: 'Nueva tarea', icon: ClipboardPlus },
+        ]
+      : []),
   ];
   return (
     <MotionConfig
@@ -490,6 +502,15 @@ export default function App() {
               announce={setNotice}
               materials={materials}
               initialMaterialId={routeParam}
+              onMaterialSaved={upsertMaterial}
+            />
+          )}
+          {page === 'newTask' && (
+            <NewTaskPage
+              key={routeParam ?? 'nueva'}
+              materiaId={routeParam}
+              materials={materials}
+              announce={setNotice}
               onMaterialSaved={upsertMaterial}
             />
           )}

@@ -151,6 +151,11 @@ describe('navigation and stored data', () => {
       param: 'geometria',
     });
     expect(routeFromHash('#/calificar/abc-123')).toEqual({ page: 'grade', param: 'abc-123' });
+    expect(routeFromHash('#/nueva-tarea')).toEqual({ page: 'newTask' });
+    expect(routeFromHash('#/nueva-tarea/matematicas')).toEqual({
+      page: 'newTask',
+      param: 'matematicas',
+    });
     expect(pageFromHash('#/tarea/../x')).toBe('home');
   });
 });

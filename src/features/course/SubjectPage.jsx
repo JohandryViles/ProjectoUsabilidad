@@ -4,6 +4,7 @@ import { materialFormat } from '../../data/materials.js';
 import {
   gradebookHash,
   materialHash,
+  newTaskHash,
   PAGE_HASH,
   submissionsHash,
   taskHash,
@@ -101,15 +102,15 @@ function TeacherTasks({ tasks, entregas, materiaId }) {
           <a className="button secondary" href={gradebookHash(materiaId)}>
             <Table2 size={16} /> Libro de calificaciones
           </a>
-          <a className="button primary" href={PAGE_HASH.tools}>
+          <a className="button primary" href={newTaskHash(materiaId)}>
             <FilePlus2 size={16} /> Nueva tarea
           </a>
         </div>
       </div>
       {!tasks.length ? (
         <p className="field-hint">
-          Ninguna actividad de esta materia recibe entregas. Al crear una actividad, marca «Los
-          estudiantes entregan esta actividad».
+          Esta materia todavía no tiene tareas. Crea una con «Nueva tarea»: escribe las
+          instrucciones, la fecha de entrega y cómo se califica.
         </p>
       ) : (
         <table className="data-table">

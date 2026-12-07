@@ -81,8 +81,9 @@ export function validateTask(task) {
 /**
  * Bloque «Tarea» del paso 1, solo para actividades: si los estudiantes la entregan,
  * la fecha límite, la nota máxima o la rúbrica, y cómo se califica.
+ * Con `fixed` (página «Nueva tarea») la entrega siempre está activa y no se pregunta.
  */
-export function TaskFields({ task, onChange, errors = {}, ids = {} }) {
+export function TaskFields({ task, onChange, errors = {}, ids = {}, fixed = false }) {
   const id = useId();
   const set = (key, value) => onChange({ ...task, [key]: value });
   const setCriterion = (i, key, value) =>
@@ -94,16 +95,18 @@ export function TaskFields({ task, onChange, errors = {}, ids = {} }) {
 
   return (
     <fieldset className="content-fieldset task-fieldset">
-      <legend>Tarea</legend>
-      <label className="inline-check">
-        <input
-          type="checkbox"
-          checked={task.acceptsSubmissions}
-          onChange={(e) => set('acceptsSubmissions', e.target.checked)}
-        />
-        Los estudiantes entregan esta actividad
-      </label>
-      {!task.acceptsSubmissions && (
+      <legend>{fixed ? 'Entrega y calificación' : 'Tarea'}</legend>
+      {!fixed && (
+        <label className="inline-check">
+          <input
+            type="checkbox"
+            checked={task.acceptsSubmissions}
+            onChange={(e) => set('acceptsSubmissions', e.target.checked)}
+          />
+          Los estudiantes entregan esta actividad
+        </label>
+      )}
+      {!fixed && !task.acceptsSubmissions && (
         <p className="field-hint">
           Márcalo para recibir entregas, calificarlas y comentar con cada estudiante.
         </p>

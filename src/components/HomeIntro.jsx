@@ -6,6 +6,7 @@ import {
   Check,
   CircleCheck,
   ClipboardCheck,
+  ClipboardPlus,
   Contrast,
   FilePlus2,
   FileText,
@@ -172,6 +173,9 @@ export function HomeIntro({ prefs, navigate, update, setModal, user, heading }) 
         <div className="intro-actions">
           <a className="button primary" href={PAGE_HASH.tools}>
             <FilePlus2 size={18} /> Subir material
+          </a>
+          <a className="button secondary" href={PAGE_HASH.newTask}>
+            <ClipboardPlus size={18} /> Crear una tarea
           </a>
           <a className="button secondary" href={PAGE_HASH.library}>
             <Library size={18} /> Ver la biblioteca
