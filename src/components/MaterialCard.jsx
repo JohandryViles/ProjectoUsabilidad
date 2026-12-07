@@ -1,9 +1,9 @@
-import { Bookmark, BookOpen, Pencil, Play } from './icons.jsx';
+import { AudioLines, Bookmark, BookOpen, Pencil, Play } from './icons.jsx';
 import { formatDate, materialFormat } from '../data/materials.js';
 import { materialHash } from '../hooks/useNavigation.js';
 
 // Icono grande de la portada según el tipo de material (decorativo).
-const COVER_ICONS = { Lectura: BookOpen, Video: Play, Actividad: Pencil };
+const COVER_ICONS = { Lectura: BookOpen, Video: Play, Audio: AudioLines, Actividad: Pencil };
 
 /** Tarjeta de la biblioteca. Toda la tarjeta lleva al material; el marcador lo guarda. */
 export function MaterialCard({ material, saved, toggleSave }) {

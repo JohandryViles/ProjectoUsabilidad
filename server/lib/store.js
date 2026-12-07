@@ -14,7 +14,7 @@ const seedMaterials = () => Object.fromEntries(SEED_MATERIALS.map((m) => [m.id, 
 const seedMaterias = () => Object.fromEntries(SEED_MATERIAS.map((m) => [m.id, { ...m }]));
 
 /** Versión de los datos de ejemplo del almacén local (2: materias y tareas). */
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 /** Campos de tarea de los materiales guardados antes de que existieran las tareas. */
 export const TASK_DEFAULTS = {

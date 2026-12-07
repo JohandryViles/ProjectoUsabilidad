@@ -100,7 +100,9 @@ describe('preparar material (asistente del docente)', () => {
     expect(title.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText('Escribe un título de al menos 3 caracteres.')).toBeTruthy();
     expect(screen.getByText('Escribe la asignatura.')).toBeTruthy();
-    expect(screen.getByText(/Añade un archivo, un enlace de video o el texto/)).toBeTruthy();
+    expect(
+      screen.getByText(/Añade un archivo, un enlace de video o audio, o el texto/),
+    ).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(title));
   });
 

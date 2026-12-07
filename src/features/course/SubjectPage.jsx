@@ -75,14 +75,18 @@ function MaterialList({ materials }) {
   if (!materials.length) return <p className="field-hint">Esta materia aún no tiene materiales.</p>;
   return (
     <ul className="link-list">
-      {materials.map((m) => (
-        <li key={m.id}>
-          <a href={materialHash(m.id)}>{m.title}</a>
-          <span className="field-hint">
-            {m.kind} · {materialFormat(m).label}
-          </span>
-        </li>
-      ))}
+      {materials.map((m) => {
+        const format = materialFormat(m).label;
+        return (
+          <li key={m.id}>
+            <a href={materialHash(m.id)}>{m.title}</a>
+            <span className="field-hint">
+              {/* «Video · Video» se lee como un error: el formato solo si añade algo. */}
+              {format === m.kind ? m.kind : `${m.kind} · ${format}`}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

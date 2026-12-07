@@ -168,7 +168,7 @@ create table if not exists public.materials (
   id text primary key default gen_random_uuid()::text,
   title text not null check (char_length(title) between 3 and 120),
   subject text not null check (char_length(subject) between 2 and 80),
-  kind text not null default 'Lectura' check (kind in ('Lectura', 'Video', 'Actividad')),
+  kind text not null default 'Lectura' check (kind in ('Lectura', 'Video', 'Audio', 'Actividad')),
   description text not null default '',
   body text not null default '',
   video_url text not null default '',
@@ -390,6 +390,71 @@ values
    '[{"criterion":"Nombra tres lugares del barrio","points":3},{"criterion":"Explica quién trabaja en cada lugar","points":4},{"criterion":"Cuenta cómo ayuda cada lugar a la comunidad","points":3}]'::jsonb,
    true,
    'ia')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Tipo «Audio» y ejemplos de video y audio
+-- ---------------------------------------------------------------------------
+-- Un audio guarda su enlace en video_url (un MP3 del propio sitio, /media/…, o uno
+-- externo) y su transcripción en body.
+alter table public.materials drop constraint if exists materials_kind_check;
+alter table public.materials add constraint materials_kind_check
+  check (kind in ('Lectura', 'Video', 'Audio', 'Actividad'));
+
+-- Ejemplos nuevos (mismos datos que server/lib/seed-materials.js).
+insert into public.materials (id, title, subject, kind, description, body, video_url,
+  is_example, created_at, materia_id)
+values
+  ('video-ecosistemas',
+   E'Video: los tipos de ecosistemas',
+   E'Ciencias naturales',
+   'Video',
+   E'Un video corto que explica qué es un ecosistema y cuáles son sus tipos.',
+   E'Antes de ver el video, piensa en un lugar que conozcas donde vivan plantas y animales: un parque, un río o el mar.\n\nMientras lo ves, fíjate en dos preguntas: qué seres vivos aparecen en cada ecosistema y qué parte del entorno necesitan, como el agua, el suelo o la luz.\n\nAl terminar, escribe el nombre de un ecosistema terrestre y de uno acuático, y un animal que viva en cada uno.\n\nVideo: «¿Qué son los ecosistemas? Tipos de ecosistemas para niños», de Smile and Learn - Español, publicado en YouTube.',
+   E'https://www.youtube.com/watch?v=usDVb2JWhHo',
+   true,
+   '2026-11-01T12:00:00.000Z',
+   'ciencias-naturales'),
+  ('video-formas',
+   E'Video: las formas geométricas',
+   E'Matemáticas',
+   'Video',
+   E'Las formas geométricas básicas, cada una con su nombre. Ideal antes de la actividad «La geometría a tu alrededor».',
+   E'En este video aparecen las formas geométricas básicas, cada una con su nombre.\n\nRepite en voz alta el nombre de cada forma cuando la veas. Puedes pausar el video las veces que quieras.\n\nDespués, busca en tu casa o en el aula un objeto con forma de círculo, otro con forma de cuadrado y otro con forma de triángulo.\n\nVideo: «Las formas geométricas para niños», de Smile and Learn - Español, publicado en YouTube.',
+   E'https://www.youtube.com/watch?v=vPmjzqJOJEY',
+   true,
+   '2026-11-01T12:00:00.000Z',
+   'matematicas'),
+  ('video-convivencia',
+   E'Video: convivir con respeto',
+   E'Estudios sociales',
+   'Video',
+   E'Respeto, amabilidad, responsabilidad y cómo resolver un conflicto hablando. Para comentar en clase.',
+   E'Convivir es compartir un lugar con otras personas, como el aula, la casa o el barrio. Para convivir bien ayudan el respeto, la amabilidad y la responsabilidad.\n\nMientras ves el video, anota un ejemplo de algo amable que alguien hace por otra persona.\n\nPara comentar en clase: ¿qué puedes hacer cuando no estás de acuerdo con un compañero? Piensa en una forma de resolverlo hablando.\n\nVideo: «Convivencia para niños», de Smile and Learn - Español, publicado en YouTube.',
+   E'https://www.youtube.com/watch?v=ZjZHxOEv1p8',
+   true,
+   '2026-11-01T12:00:00.000Z',
+   'estudios-sociales'),
+  ('audio-fabula-zorra',
+   E'Audio: la zorra y las uvas',
+   E'Lengua y literatura',
+   'Audio',
+   E'Una fábula de Esopo leída en voz alta. Dura menos de un minuto y tiene el texto completo debajo.',
+   E'Escucha la fábula una vez completa. Después, léela en el texto de abajo mientras la escuchas otra vez.\n\nLa fábula: una zorra hambrienta vio unos racimos de uvas que colgaban de una parra y quiso alcanzarlos con la boca. Saltó y saltó, pero no pudo llegar. Entonces se alejó diciendo: «¡Bah! Ni me gustan: están verdes».\n\nLa lectura del audio puede cambiar algunas palabras, pero cuenta la misma historia.\n\nPara pensar: ¿por qué dice la zorra que las uvas están verdes? ¿Te ha pasado algo parecido cuando algo no te salió?\n\nAudio: «La zorra y los racimos de uvas», Fábulas de Esopo, vol. 1, leída por Paulino para LibriVox. Dominio público.',
+   E'/media/fabula-la-zorra-y-las-uvas.mp3',
+   true,
+   '2026-11-01T12:00:00.000Z',
+   'lengua-literatura'),
+  ('audio-canto-mirlo',
+   E'Audio: el canto del mirlo',
+   E'Ciencias naturales',
+   'Audio',
+   E'Un minuto del canto de un mirlo grabado al aire libre. Para escuchar con atención y describir lo que se oye.',
+   E'Qué se oye: el canto de un mirlo común, un pájaro de plumas oscuras que vive en parques, jardines y bosques. Son silbidos suaves y variados, con pausas cortas entre una frase y la siguiente. Al fondo se oye el ambiente del exterior.\n\nLos pájaros cantan para avisar a otros de que ese lugar es su territorio y para encontrar pareja. Cada especie tiene un canto distinto, por eso se pueden reconocer sin verlas.\n\nActividad: escucha el audio con los ojos cerrados. Después, describe el canto con tres palabras, por ejemplo agudo, largo o alegre.\n\nAudio: «Common Blackbird song (Turdus merula)», grabado por Diana Tudor, en Wikimedia Commons. Licencia CC BY 4.0.',
+   E'/media/canto-del-mirlo.mp3',
+   true,
+   '2026-11-01T12:00:00.000Z',
+   'ciencias-naturales')
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------

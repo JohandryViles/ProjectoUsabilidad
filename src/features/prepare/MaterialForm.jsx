@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client.js';
 import { FileText, FileUp, ImageIcon, Trash2, Wand2 } from '../../components/icons.jsx';
-import { MATERIAL_FILE_TYPES, MATERIAL_KINDS, validateMaterialFile } from '../../data/materials.js';
+import {
+  isAudioUrl,
+  MATERIAL_FILE_TYPES,
+  MATERIAL_KINDS,
+  validateMaterialFile,
+} from '../../data/materials.js';
 import { AiDraftBadge, ErrorMessage, TextField } from '../common.jsx';
 import { describeImage } from '../images.js';
 import { courseApi } from '../../api/course.js';
@@ -19,6 +24,8 @@ const EMPTY = {
 };
 
 const isWebUrl = (value) => {
+  // Los audios de ejemplo viven en el propio sitio (/media/…).
+  if (/^\/media\/[\w.-]+$/.test(value)) return true;
   try {
     return ['http:', 'https:'].includes(new URL(value).protocol);
   } catch {
@@ -96,8 +103,10 @@ export function MaterialForm({
     const value = event.target.value;
     setFields((f) => {
       const next = { ...f, [key]: value };
-      // Un enlace de video convierte el material en «Video» si el docente no eligió otro tipo.
-      if (key === 'videoUrl' && !kindTouched) next.kind = value.trim() ? 'Video' : 'Lectura';
+      // Un enlace convierte el material en «Video» o «Audio» si el docente no eligió otro tipo.
+      if (key === 'videoUrl' && !kindTouched) {
+        next.kind = !value.trim() ? 'Lectura' : isAudioUrl(value.trim()) ? 'Audio' : 'Video';
+      }
       return next;
     });
   };
@@ -149,7 +158,7 @@ export function MaterialForm({
     if (fields.subject.trim().length < 2) problems.subject = 'Escribe la asignatura.';
     if (errors.file) problems.file = errors.file;
     if (!file && !existingFile && !fields.videoUrl.trim() && !fields.body.trim()) {
-      problems.content = 'Añade un archivo, un enlace de video o el texto de la clase.';
+      problems.content = 'Añade un archivo, un enlace de video o audio, o el texto de la clase.';
     }
     if (fields.videoUrl.trim() && !isWebUrl(fields.videoUrl.trim())) {
       problems.videoUrl = 'Pega un enlace completo, que empiece por https://.';
@@ -318,7 +327,8 @@ export function MaterialForm({
       <fieldset className="content-fieldset" aria-describedby={`${id}-content-hint`}>
         <legend>Contenido</legend>
         <p id={`${id}-content-hint`} className="field-hint">
-          Sube un archivo, pega un enlace de video o escribe el texto. Puedes combinarlos.
+          Sube un archivo, pega un enlace de video o audio, o escribe el texto. Puedes combinarlos.
+          En un audio, escribe aquí la transcripción.
         </p>
 
         <div
@@ -417,8 +427,8 @@ export function MaterialForm({
 
         <TextField
           id={ids.videoUrl}
-          label="Enlace de video (opcional)"
-          hint="YouTube o Vimeo se ven dentro de la página. Otros enlaces se abren en una pestaña nueva."
+          label="Enlace de video o audio (opcional)"
+          hint="YouTube y Vimeo se ven dentro de la página. Un enlace a un archivo MP3, OGG o M4A se escucha con un reproductor. Otros enlaces se abren en una pestaña nueva."
           type="url"
           inputMode="url"
           placeholder="https://"

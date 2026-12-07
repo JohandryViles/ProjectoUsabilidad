@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Download, ExternalLink, Video } from '../components/icons.jsx';
-import { videoEmbedUrl } from '../data/materials.js';
+import { isAudioUrl, isVideoFileUrl, videoEmbedUrl } from '../data/materials.js';
 
 /**
  * Contenido del material tal como lo publicó el docente: el PDF dentro de la página,
@@ -11,7 +11,9 @@ export function MaterialViewer({ material, renderText = (text) => text, headingL
   const id = useId();
   const H = `h${headingLevel}`;
   const { file, videoUrl, body, title } = material;
-  const embed = videoUrl ? videoEmbedUrl(videoUrl) : null;
+  const isAudio = isAudioUrl(videoUrl);
+  const isVideoFile = !isAudio && isVideoFileUrl(videoUrl);
+  const embed = videoUrl && !isAudio ? videoEmbedUrl(videoUrl) : null;
   const paragraphs = (body ?? '')
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -52,12 +54,37 @@ export function MaterialViewer({ material, renderText = (text) => text, headingL
         </section>
       )}
 
-      {videoUrl && (
+      {isAudio && (
+        <section className="viewer-block" aria-labelledby={`${id}-audio`}>
+          <H id={`${id}-audio`} className="viewer-title">
+            Audio
+          </H>
+          <audio className="material-audio" controls preload="metadata" src={videoUrl}>
+            Tu navegador no puede reproducir este audio. Descárgalo con el botón de abajo.
+          </audio>
+          {paragraphs.length > 0 && (
+            <p className="field-hint">La transcripción está debajo, en el texto de la clase.</p>
+          )}
+          <div className="viewer-links">
+            <a className="button secondary" href={videoUrl} download>
+              <Download size={16} /> Descargar el audio
+            </a>
+          </div>
+        </section>
+      )}
+
+      {videoUrl && !isAudio && (
         <section className="viewer-block" aria-labelledby={`${id}-video`}>
           <H id={`${id}-video`} className="viewer-title">
             Video
           </H>
-          {embed ? (
+          {isVideoFile ? (
+            <div className="video-frame">
+              <video controls preload="metadata" src={videoUrl}>
+                Tu navegador no puede reproducir este video. Ábrelo en otra pestaña.
+              </video>
+            </div>
+          ) : embed ? (
             <div className="video-frame">
               <iframe
                 src={embed}

@@ -57,7 +57,7 @@ export const transcriptInput = z.object({
 
 // --- Materiales de clase ---------------------------------------------------
 
-export const MATERIAL_KINDS = ['Lectura', 'Video', 'Actividad'];
+export const MATERIAL_KINDS = ['Lectura', 'Video', 'Audio', 'Actividad'];
 export const MATERIAL_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 export const MAX_MATERIAL_BYTES = 4 * 1024 * 1024;
 export const MATERIAL_ID = /^[a-z0-9-]{1,64}$/i;
@@ -113,14 +113,17 @@ const materialFields = z.object({
     .trim()
     .min(2, 'Escribe la asignatura (al menos 2 caracteres).')
     .max(80, 'La asignatura admite hasta 80 caracteres.'),
-  kind: z.enum(MATERIAL_KINDS, { error: 'Elige si es una lectura, un video o una actividad.' }),
+  kind: z.enum(MATERIAL_KINDS, {
+    error: 'Elige si es una lectura, un video, un audio o una actividad.',
+  }),
   description: optionalText(400, 'La descripción admite hasta 400 caracteres.'),
   body: optionalText(
     MAX_TEXT,
     `El texto supera ${MAX_TEXT} caracteres. Divídelo en dos materiales.`,
   ),
   videoUrl: optionalText(500, 'El enlace es demasiado largo.').refine(
-    (value) => value === '' || isWebUrl(value),
+    // Además de enlaces web, los archivos de ejemplo del propio sitio (/media/…).
+    (value) => value === '' || isWebUrl(value) || /^\/media\/[\w.-]+$/.test(value),
     'Pega un enlace que empiece por http:// o https://.',
   ),
   fileAlt: optionalText(300, 'La descripción breve admite hasta 300 caracteres.'),

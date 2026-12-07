@@ -1426,6 +1426,10 @@ main {
   --cover: #dff3e4;
   --cover-ink: #166534;
 }
+.material-card[data-kind='Audio'] {
+  --cover: #fff1c7;
+  --cover-ink: #854d0e;
+}
 .card-cover-icon {
   position: absolute;
   inset: 0;
@@ -1443,6 +1447,10 @@ main {
 :root[data-theme='dark'] .material-card[data-kind='Actividad'] {
   --cover: #1d3a26;
   --cover-ink: #8fd6a4;
+}
+:root[data-theme='dark'] .material-card[data-kind='Audio'] {
+  --cover: #3d3014;
+  --cover-ink: #f5cf6b;
 }
 :root[data-theme='dark'] .card-top {
   background:
@@ -1743,10 +1751,18 @@ h3.viewer-title {
   border-radius: var(--r-md);
   background: #000;
 }
-.video-frame iframe {
+.video-frame iframe,
+.video-frame video {
+  display: block;
   width: 100%;
   height: 100%;
   border: 0;
+}
+.material-audio {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  min-height: 54px;
 }
 .reading p {
   max-width: 68ch;

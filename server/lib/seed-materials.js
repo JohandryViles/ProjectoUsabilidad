@@ -126,10 +126,66 @@ export const SEED_MATERIALS = [
     acceptsSubmissions: true,
     gradingMode: 'ia',
   },
+  // Videos cortos: se ven con el reproductor de YouTube (youtube-nocookie) dentro de la página.
+  {
+    id: 'video-ecosistemas',
+    title: 'Video: los tipos de ecosistemas',
+    subject: 'Ciencias naturales',
+    materiaId: 'ciencias-naturales',
+    kind: 'Video',
+    description: 'Un video corto que explica qué es un ecosistema y cuáles son sus tipos.',
+    videoUrl: 'https://www.youtube.com/watch?v=usDVb2JWhHo',
+    body: 'Antes de ver el video, piensa en un lugar que conozcas donde vivan plantas y animales: un parque, un río o el mar.\n\nMientras lo ves, fíjate en dos preguntas: qué seres vivos aparecen en cada ecosistema y qué parte del entorno necesitan, como el agua, el suelo o la luz.\n\nAl terminar, escribe el nombre de un ecosistema terrestre y de uno acuático, y un animal que viva en cada uno.\n\nVideo: «¿Qué son los ecosistemas? Tipos de ecosistemas para niños», de Smile and Learn - Español, publicado en YouTube.',
+  },
+  {
+    id: 'video-formas',
+    title: 'Video: las formas geométricas',
+    subject: 'Matemáticas',
+    materiaId: 'matematicas',
+    kind: 'Video',
+    description:
+      'Las formas geométricas básicas, cada una con su nombre. Ideal antes de la actividad «La geometría a tu alrededor».',
+    videoUrl: 'https://www.youtube.com/watch?v=vPmjzqJOJEY',
+    body: 'En este video aparecen las formas geométricas básicas, cada una con su nombre.\n\nRepite en voz alta el nombre de cada forma cuando la veas. Puedes pausar el video las veces que quieras.\n\nDespués, busca en tu casa o en el aula un objeto con forma de círculo, otro con forma de cuadrado y otro con forma de triángulo.\n\nVideo: «Las formas geométricas para niños», de Smile and Learn - Español, publicado en YouTube.',
+  },
+  {
+    id: 'video-convivencia',
+    title: 'Video: convivir con respeto',
+    subject: 'Estudios sociales',
+    materiaId: 'estudios-sociales',
+    kind: 'Video',
+    description:
+      'Respeto, amabilidad, responsabilidad y cómo resolver un conflicto hablando. Para comentar en clase.',
+    videoUrl: 'https://www.youtube.com/watch?v=ZjZHxOEv1p8',
+    body: 'Convivir es compartir un lugar con otras personas, como el aula, la casa o el barrio. Para convivir bien ayudan el respeto, la amabilidad y la responsabilidad.\n\nMientras ves el video, anota un ejemplo de algo amable que alguien hace por otra persona.\n\nPara comentar en clase: ¿qué puedes hacer cuando no estás de acuerdo con un compañero? Piensa en una forma de resolverlo hablando.\n\nVideo: «Convivencia para niños», de Smile and Learn - Español, publicado en YouTube.',
+  },
+  // Audios: archivos en public/media/, con licencia libre (ver el crédito al final del texto).
+  {
+    id: 'audio-fabula-zorra',
+    title: 'Audio: la zorra y las uvas',
+    subject: 'Lengua y literatura',
+    materiaId: 'lengua-literatura',
+    kind: 'Audio',
+    description:
+      'Una fábula de Esopo leída en voz alta. Dura menos de un minuto y tiene el texto completo debajo.',
+    videoUrl: '/media/fabula-la-zorra-y-las-uvas.mp3',
+    body: 'Escucha la fábula una vez completa. Después, léela en el texto de abajo mientras la escuchas otra vez.\n\nLa fábula: una zorra hambrienta vio unos racimos de uvas que colgaban de una parra y quiso alcanzarlos con la boca. Saltó y saltó, pero no pudo llegar. Entonces se alejó diciendo: «¡Bah! Ni me gustan: están verdes».\n\nLa lectura del audio puede cambiar algunas palabras, pero cuenta la misma historia.\n\nPara pensar: ¿por qué dice la zorra que las uvas están verdes? ¿Te ha pasado algo parecido cuando algo no te salió?\n\nAudio: «La zorra y los racimos de uvas», Fábulas de Esopo, vol. 1, leída por Paulino para LibriVox. Dominio público.',
+  },
+  {
+    id: 'audio-canto-mirlo',
+    title: 'Audio: el canto del mirlo',
+    subject: 'Ciencias naturales',
+    materiaId: 'ciencias-naturales',
+    kind: 'Audio',
+    description:
+      'Un minuto del canto de un mirlo grabado al aire libre. Para escuchar con atención y describir lo que se oye.',
+    videoUrl: '/media/canto-del-mirlo.mp3',
+    body: 'Qué se oye: el canto de un mirlo común, un pájaro de plumas oscuras que vive en parques, jardines y bosques. Son silbidos suaves y variados, con pausas cortas entre una frase y la siguiente. Al fondo se oye el ambiente del exterior.\n\nLos pájaros cantan para avisar a otros de que ese lugar es su territorio y para encontrar pareja. Cada especie tiene un canto distinto, por eso se pueden reconocer sin verlas.\n\nActividad: escucha el audio con los ojos cerrados. Después, describe el canto con tres palabras, por ejemplo agudo, largo o alegre.\n\nAudio: «Common Blackbird song (Turdus merula)», grabado por Diana Tudor, en Wikimedia Commons. Licencia CC BY 4.0.',
+  },
 ].map((material) => ({
   ...NO_TASK,
-  ...material,
   videoUrl: '',
+  ...material,
   fileAlt: '',
   fileDescription: '',
   filePath: null,

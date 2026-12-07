@@ -5,6 +5,7 @@ import { LazyMotion, domAnimation } from 'framer-motion';
 import App from '../App.jsx';
 import { initialPrefs, DEFAULTS } from '../preferences.js';
 import { pageFromHash, routeFromHash } from '../hooks/useNavigation.js';
+import { exampleMaterials, isAudioUrl, materialFormat } from '../data/materials.js';
 
 function renderApp() {
   return render(
@@ -151,5 +152,25 @@ describe('navigation and stored data', () => {
     });
     expect(routeFromHash('#/calificar/abc-123')).toEqual({ page: 'grade', param: 'abc-123' });
     expect(pageFromHash('#/tarea/../x')).toBe('home');
+  });
+});
+
+describe('material formats', () => {
+  it('recognises audio links, also relative ones, and plays them as audio', () => {
+    expect(isAudioUrl('/media/canto-del-mirlo.mp3')).toBe(true);
+    expect(isAudioUrl('https://example.org/clase.M4A?v=2')).toBe(true);
+    expect(isAudioUrl('https://www.youtube.com/watch?v=abc123def45')).toBe(false);
+    expect(isAudioUrl('')).toBe(false);
+    expect(materialFormat({ videoUrl: '/media/fabula.mp3' }).id).toBe('audio');
+    expect(materialFormat({ videoUrl: 'https://vimeo.com/123' }).id).toBe('video');
+  });
+
+  it('ships example materials of every kind, with a working link for media', () => {
+    const kinds = new Set(exampleMaterials.map((m) => m.kind));
+    expect([...kinds].sort()).toEqual(['Actividad', 'Audio', 'Lectura', 'Video']);
+    for (const m of exampleMaterials.filter((x) => ['Video', 'Audio'].includes(x.kind))) {
+      expect(m.videoUrl).toBeTruthy();
+      expect(m.body.length).toBeGreaterThan(80);
+    }
   });
 });

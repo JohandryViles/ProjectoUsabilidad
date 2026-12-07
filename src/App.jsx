@@ -27,6 +27,7 @@ import { ReadingGuide } from './components/ReadingGuide.jsx';
 import { Modal } from './components/Modal.jsx';
 import { Preferences } from './components/Preferences.jsx';
 import { MaterialCard } from './components/MaterialCard.jsx';
+import { MATERIAL_KINDS } from './data/materials.js';
 import { Registro } from './features/auth/Registro.jsx';
 import { IniciarSesion } from './features/auth/IniciarSesion.jsx';
 import { DEFAULTS, readSaved, initialPrefs, preferenciasPorPerfil } from './preferences.js';
@@ -576,7 +577,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="filter-group" role="group" aria-label="Filtrar por tipo">
-                    {['Todos', 'Lectura', 'Video', 'Actividad'].map((f) => (
+                    {['Todos', ...MATERIAL_KINDS].map((f) => (
                       <button
                         key={f}
                         aria-pressed={filter === f}

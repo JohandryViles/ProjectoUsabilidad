@@ -1,5 +1,5 @@
 import { SEED_MATERIALS } from '../../server/lib/seed-materials.js';
-import { AlignLeft, FileText, ImageIcon, Video } from '../components/icons.jsx';
+import { AlignLeft, AudioLines, FileText, ImageIcon, Video } from '../components/icons.jsx';
 
 const PRIVATE_KEYS = ['filePath', 'fileType', 'fileName', 'createdBy'];
 
@@ -14,7 +14,7 @@ export const exampleMaterials = SEED_MATERIALS.map((material) => ({
   hasText: Boolean(material.body),
 }));
 
-export const MATERIAL_KINDS = ['Lectura', 'Video', 'Actividad'];
+export const MATERIAL_KINDS = ['Lectura', 'Video', 'Audio', 'Actividad'];
 export const MATERIAL_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 export const MAX_MATERIAL_BYTES = 4 * 1024 * 1024;
 
@@ -23,6 +23,7 @@ export function materialFormat(material) {
   const type = material.file?.type ?? '';
   if (type === 'application/pdf') return { id: 'pdf', label: 'PDF', icon: FileText };
   if (type.startsWith('image/')) return { id: 'image', label: 'Imagen', icon: ImageIcon };
+  if (isAudioUrl(material.videoUrl)) return { id: 'audio', label: 'Audio', icon: AudioLines };
   if (material.videoUrl) return { id: 'video', label: 'Video', icon: Video };
   return { id: 'text', label: 'Texto', icon: AlignLeft };
 }
@@ -45,6 +46,26 @@ export function validateMaterialFile(file) {
   }
   return '';
 }
+
+// Extensiones que el navegador reproduce con <audio> o <video> sin salir de la página.
+const AUDIO_EXTENSIONS = /\.(mp3|ogg|oga|opus|m4a|wav|aac)$/i;
+const VIDEO_FILE_EXTENSIONS = /\.(mp4|webm|ogv)$/i;
+
+/** Ruta de un enlace, también relativo (`/media/x.mp3`); cadena vacía si no es válido. */
+function linkPath(url) {
+  if (!url) return '';
+  try {
+    return new URL(url, 'https://incluaula.invalid').pathname;
+  } catch {
+    return '';
+  }
+}
+
+/** El enlace apunta a un archivo de audio (MP3, OGG, M4A, WAV…). */
+export const isAudioUrl = (url) => AUDIO_EXTENSIONS.test(linkPath(url));
+
+/** El enlace apunta a un archivo de video (MP4, WEBM) que se reproduce con <video>. */
+export const isVideoFileUrl = (url) => VIDEO_FILE_EXTENSIONS.test(linkPath(url));
 
 /** Dirección para insertar un video de YouTube o Vimeo; null si no se puede insertar. */
 export function videoEmbedUrl(url) {
